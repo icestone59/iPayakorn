@@ -5,6 +5,7 @@ const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิ�
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
 const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
 
+// ตัวแปรจับคู่กำลังดาวแท้
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
@@ -17,13 +18,21 @@ async function calculateHoroscope() {
     const birthTimeEl = document.getElementById('birthTime');
     const predBox = document.getElementById('predictionBox');
     
-    if (!solarDateEl || !birthTimeEl) return;
+    if (!solarDateEl || !birthTimeEl) {
+        alert('🚨 ระบบไม่สามารถระบุช่องกรอกข้อมูลในหน้าเว็บได้');
+        return;
+    }
     
-    const dateInput = solarDateEl.value.trim();
-    const timeInput = birthTimeEl.value.trim();
+    const dateInput = solarDateEl.value;
+    const timeInput = birthTimeEl.value;
 
-    if (dateInput.length < 10 || !timeInput || !timeInput.includes(':')) {
-        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน และระบุเวลาเกิด (เช่น 09:00) ครับ');
+    if (dateInput.length < 10 || !timeInput) {
+        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 24/07/2569) และระบุเวลาเกิดครับ');
+        return;
+    }
+
+    if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined' || SUPABASE_URL.includes('ใส่ URL')) {
+        alert('🚨 [ERROR] ไม่พบรหัสเชื่อมต่อฐานข้อมูล โปรดตรวจสอบไฟล์ config.js');
         return;
     }
 
@@ -34,10 +43,7 @@ async function calculateHoroscope() {
     if (predBox) predBox.innerHTML = `⏳ ระบบกำลังคำนวณผังดวงดาวสถิติโหร...`;
     
     try {
-        // ดึงคีย์ Supabase จาก Global Context ให้เสถียร 100%
-        const url = window.SUPABASE_URL || SUPABASE_URL;
-        const key = window.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
-        const supabaseClient = supabase.createClient(url, key);
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         let { data: calendarData, error: calendarErr } = await supabaseClient
             .from('thai_calendar_lookup')
@@ -55,17 +61,17 @@ async function calculateHoroscope() {
         let thaiMonth = calendarData.thai_month_number;
         let thaiYear = calendarData.thai_year_number;
 
-        // 🎯 แสดงข้อมูลจันทรคติ + เดือน + ปี + อายุย่าง
-        const currentYearTH = new Date().getFullYear() + 543;
+        // 🎯คำนวณอายุย่างสถิติโหรไทย (ปี พ.ศ. ปัจจุบัน 2569 - ปี พ.ศ. เกิด + 1)
+        const currentYearTH = 2569;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
+        // 🎯 [SUPER FIXED] ปรับแถบปฏิทินดึงค่าจากฐานข้อมูลตรงๆ มาจัดฟอร์แมตเรียงตามบรีฟ (ไม่มีคำว่า undefined โผล่มากวนใจ)
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
-            infoBox.innerHTML = `📅 <strong>ปฏิทินจันทรคติไทย:</strong> ${calendarData.thai_lunar_text} | <strong>ปีนักษัตร:</strong> ${calendarData.thai_zodiac_sign} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
+            infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${calendarData.thai_lunar_text} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
         }
 
-        // คำนวณวันทางโหราศาสตร์ตัดเวลา 06:00 น.
         let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
         let dayOfWeek = birthDate.getDay(); 
         let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
@@ -100,7 +106,7 @@ async function calculateHoroscope() {
                 <tr class="transition">
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
                     ${row1.map((n, i) => `
-                        <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                        <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
                             <div class="text-[10px] md:text-xs text-amber-400/60 font-sans">${row1Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
@@ -109,7 +115,7 @@ async function calculateHoroscope() {
                 <tr class="transition">
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
                     ${row2.map((n, i) => `
-                        <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                        <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
                             <div class="text-[10px] md:text-xs text-amber-400/60 font-sans">${row2Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
@@ -118,7 +124,7 @@ async function calculateHoroscope() {
                 <tr class="transition">
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
                     ${row3.map((n, i) => `
-                        <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                        <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
                             <div class="text-[10px] md:text-xs text-amber-400/60 font-sans">${row3Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
@@ -127,7 +133,7 @@ async function calculateHoroscope() {
                 <tr class="bg-amber-500/5 border-t border-purple-500/40">
                     <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
                     ${row4.map((n, i) => `
-                        <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3 transition-all duration-200">
+                        <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3 transition-all duration-200 cursor-pointer">
                             <div class="base-label text-[10px] md:text-xs text-amber-500/60 font-sans">กำลัง</div>
                             <div class="base-num text-lg md:text-2xl font-black text-amber-300">${n}</div>
                         </td>
@@ -140,9 +146,7 @@ async function calculateHoroscope() {
 
     } catch (err) {
         console.error(err);
-        if (predBox) {
-            predBox.innerHTML = `<span class="text-red-400">🚨 [ERROR] การเชื่อมต่อ Supabase ขัดข้อง โปรดตรวจสอบไฟล์ config.js</span>`;
-        }
+        alert(`🚨 [ERROR] ไม่สามารถคำนวณผังดวงดาวได้`);
     }
 }
 
@@ -175,11 +179,15 @@ function handleHighlight(type, number, colIndex) {
     }
 }
 
+// ==========================================
+// 📡 5. 🔮 ฟังก์ชันถักทอแบบ One-Way Chain (ตัดระบบวนลูปย้อนศรอัตโนมัติ)
+// ==========================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
     if (!titleBox || !textBox) return;
+    titleBox.innerText = `⏳ กำลังร้อยเรียงคำทำนายชะตาชีวิต...`;
     
     let targetStar = number;
     if (type === 'base') {
@@ -188,10 +196,9 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 
     try {
-        const url = window.SUPABASE_URL || SUPABASE_URL;
-        const key = window.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
-        const supabaseClient = supabase.createClient(url, key);
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
+        // --- 🔵 1. ค้นหาข้อมูลและพิกัดของสายดาวที่เราคลิก ---
         const cellR1 = document.querySelector(`.star-cell[data-row="1"][data-star="${targetStar}"]`);
         const cellR2 = document.querySelector(`.star-cell[data-row="2"][data-star="${targetStar}"]`);
         const cellR3 = document.querySelector(`.star-cell[data-row="3"][data-star="${targetStar}"]`);
@@ -206,7 +213,7 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
-        // 🎯 11 คือ 11 ไม่ชี้มั่วไปหาดาว 1 ชัวร์
+        // --- 🔴 2. 🎯 [FIXED] ระบบ One-Way Chain เดินหน้าอย่างเดียว ไม่มีย้อนศร ---
         let mirroredStar = undefined;
         if (targetBaseNumber && powerToStar[targetBaseNumber] !== undefined) {
             mirroredStar = powerToStar[targetBaseNumber];
@@ -263,12 +270,12 @@ async function loadPrediction(type, name, number, colIndex) {
         titleBox.innerHTML = `ผลพยากรณ์เจาะลึก: ภพ ${name} (ดาว ${mainStarName} เลข ${number})`;
         
         textBox.innerHTML = `
-            <p class="indent-8 text-justify">เกณฑ์ดวงชะตาในสายดาวหลัก<strong>${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนของคุณนั้น เป็นคน${textR2} ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างระบุว่า${textR1} ซึ่งกระแสชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ส่งผลลัพธ์ปลายทางที่เด่นชัดว่า${textR3}</p>
-            <p class="indent-8 text-justify mt-3 pt-3 border-t border-purple-500/10">นอกจากนี้ วาสนาความสำเร็จในสายสัมพันธ์ดวงนี้ ยังได้รับการโอบอุ้ม แบกรับ และหนุนนำด้วยอิทธิพลแรงกล้าจากพลังของ<strong>ฐานกำลังเลข ${targetBaseNumber || '?' }</strong> ซึ่งคอยส่งเสริมอยู่ว่า${textBase} ${textMirroredSummary}</p>
+            <p class="indent-8 text-justify text-gray-300 text-base md:text-lg leading-relaxed">เกณฑ์ดวงชะตาในสายดาวหลัก<strong>${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนของคุณนั้น เป็นคน${textR2} ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างระบุว่า${textR1} ซึ่งกระแสชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ส่งผลลัพธ์ปลายทางที่เด่นชัดว่า${textR3}</p>
+            <p class="indent-8 text-justify text-gray-300 text-base md:text-lg leading-relaxed mt-3 pt-3 border-t border-purple-500/10">นอกจากนี้ วาสนาความสำเร็จในสายสัมพันธ์ดวงนี้ ยังได้รับการโอบอุ้ม แบกรับ และหนุนนำด้วยอิทธิพลแรงกล้าจากพลังของ<strong>ฐานกำลังเลข ${targetBaseNumber || '?' }</strong> ซึ่งคอยส่งผลส่งเสริมอยู่ว่า${textBase} ${textMirroredSummary}</p>
         `;
 
     } catch (err) {
-        console.error(err);
+        console.error("Stitching Engine Error:", err);
     }
 }
 
@@ -310,16 +317,39 @@ function handleTimeInput(e) {
     e.target.value = formatted;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+function initializeApp() {
     const solarDateInput = document.getElementById('solarDate');
     const birthTimeInput = document.getElementById('birthTime');
-    
+    const calcBtn = document.getElementById('calculateBtn') || 
+                    document.getElementById('btnCalculate') || 
+                    document.querySelector('button[onclick*="calculateHoroscope"]');
+
     if (solarDateInput) {
+        solarDateInput.removeEventListener('input', handleDateInput);
         solarDateInput.addEventListener('input', handleDateInput);
+        solarDateInput.removeEventListener('focus', clearOutputsOnly);
         solarDateInput.addEventListener('focus', clearOutputsOnly);
     }
+
     if (birthTimeInput) {
+        birthTimeInput.removeEventListener('input', handleTimeInput);
         birthTimeInput.addEventListener('input', handleTimeInput);
+        birthTimeInput.removeEventListener('focus', clearOutputsOnly);
         birthTimeInput.addEventListener('focus', clearOutputsOnly);
     }
-});
+
+    if (calcBtn) {
+        calcBtn.removeEventListener('click', calculateHoroscope);
+        calcBtn.addEventListener('click', calculateHoroscope);
+    }
+}
+
+window.calculateHoroscope = calculateHoroscope;
+window.selectCell = selectCell;
+window.clearOutputsOnly = clearOutputsOnly;
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeApp);
+} else {
+    initializeApp();
+}
