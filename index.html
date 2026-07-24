@@ -6,6 +6,10 @@
     <title>iPAYAKORN - เลข 7 ตัว 4 ฐาน</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- 🔌 ดึงท่อเชื่อมความลับจากไฟล์ config.js เข้ามาใช้งาน -->
+    <script src="config.js"></script>
+    
     <style>
         body {
             background-color: #0b071e;
@@ -21,7 +25,7 @@
         <div class="flex flex-col items-center text-center mb-10">
             <img src="image/ipayakorn-Logo.png" alt="ipayakorn.com Logo" class="h-16 md:h-24 object-contain mb-3">
             <h1 class="text-3xl md:text-5xl font-black text-amber-400 tracking-wider mb-2 drop-shadow-[0_2px_10px_rgba(251,191,36,0.3)]">iPAYAKORN</h1>
-            <p class="text-gray-400 text-sm md:text-lg">ระบบคำนวณดวงชะตาเลข 7 ตัว 4 ฐานอัจฉริยะ</p>
+            <p class="text-gray-400 text-sm md:text-lg">ระบบคำนวณดวงชะตาเลข 7 ตัว 4 ฐานแม่นยำตามปฏิทิน 100 ปี</p>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -31,7 +35,7 @@
                 <h2 class="text-xl md:text-2xl font-bold text-amber-300 mb-4 border-b border-purple-500/30 pb-2">ข้อมูลวันเกิด</h2>
                 
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">วันเกิดสากล (วัน/เดือน/ปี พ.ศ.)</label>
+                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">วันเกิด (วัน/เดือน/ปี พ.ศ.)</label>
                     <input type="text" id="solarDate" placeholder="วว/ดด/ปปปป เช่น 25/05/2520" maxlength="10" required 
                            class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
                 </div>
@@ -72,6 +76,9 @@
                     </div>
                 </div>
 
+                <!-- ส่วนแสดงผลข้อมูลทางจันทรคติที่คำนวณได้ -->
+                <div id="lunarInfoBox" class="hidden bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl text-amber-300 text-sm md:text-base font-medium text-center"></div>
+
                 <!-- ส่วนแสดงผลคำทำนายจริงจากฐานข้อมูล -->
                 <div class="bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg">
                     <h3 class="text-xl font-bold text-amber-300 mb-3 flex items-center gap-2">🔮 ผลพยากรณ์เจาะลึกจากฐานข้อมูล</h3>
@@ -83,17 +90,11 @@
         </div>
     </div>
 
+    <!-- 🪄 ท่อ UI: เติมเครื่องหมาย / อัตโนมัติ -->
     <script>
-        // 🔑 เชื่อมต่อท่อเข้ากับโปรเจกต์ Supabase ของคุณ
-        const SUPABASE_URL = 'ใส่ URL ของคุณตรงนี้';
-        const SUPABASE_ANON_KEY = 'ใส่ ANON KEY ของคุณตรงนี้';
-        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        // 🪄 ปรับปรุงระบบ Auto-Slash ใหม่หมดจด: รองรับทั้งการพิมพ์และการวางยาวๆ
         document.getElementById('solarDate').addEventListener('input', function (e) {
-            let value = e.target.value.replace(/\D/g, ''); // ล้างค่าที่ไม่ใช่ตัวเลูขออกให้หมด
+            let value = e.target.value.replace(/\D/g, ''); 
             let formatted = '';
-            
             if (value.length > 0) {
                 formatted = value.slice(0, 2);
                 if (value.length > 2) {
@@ -105,8 +106,10 @@
             }
             e.target.value = formatted;
         });
+    </script>
 
-        // 🎯 แก้ไขคำสำคัญตรงนี้จาก async class เป็น async function เรียบร้อยครับ!
+    <!-- 🔮 ท่อระบบ: ดึงค่าจาก config.js มาใช้ในการคำนวณอัตโนมัติ -->
+    <script>
         async function calculateHoroscope() {
             const dateInput = document.getElementById('solarDate').value;
             const timeInput = document.getElementById('birthTime').value;
@@ -116,93 +119,99 @@
                 return;
             }
 
+            // ระบบตรวจจับความปลอดภัยเผื่อไฟล์ config.js มีปัญหา
+            if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined' || SUPABASE_URL.includes('ใส่ URL')) {
+                alert('⚠️ ตรวจพบข้อผิดพลาด: ระบบหาไฟล์ config.js ไม่เจอ หรือคุณลืมใส่คีย์ในไฟล์ config.js ครับ โปรดตรวจสอบข้อมูลอีกครั้งนะครับ');
+                return;
+            }
+
             const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
             const yearCE = partsYear - 543;
+            const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
             
-            let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
+            document.getElementById('predictionBox').innerHTML = `⏳ ระบบกำลังค้นหาปฏิทิน 100 ปี และคำนวณดวงชะตา...`;
             
-            let dayOfWeek = birthDate.getDay(); 
-            let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
-
-            const [hours, minutes] = timeInput.split(':').map(Number);
-            if (hours < 6) {
-                thaiDay = thaiDay - 1;
-                if (thaiDay === 0) thaiDay = 7;
-            }
-
-            // สูตรคำนวณฐานเดือนไทยสัมพัทธ์
-            let thaiMonth = 1;
-            if (partsMonth === 4) thaiMonth = 5;       
-            else if (partsMonth === 5) thaiMonth = 6;  
-            else if (partsMonth === 6) thaiMonth = 7;  
-            else if (partsMonth === 7) thaiMonth = 1;  
-            else if (partsMonth === 8) thaiMonth = 2;  
-            else if (partsMonth === 9) thaiMonth = 3;  
-            else if (partsMonth === 10) thaiMonth = 4; 
-            else if (partsMonth === 11) thaiMonth = 5; 
-            else if (partsMonth === 12) thaiMonth = 6; 
-            else if (partsMonth === 1) thaiMonth = 7;  
-            else if (partsMonth === 2) thaiMonth = 1;  
-            else if (partsMonth === 3) thaiMonth = 2;  
-
-            // สูตรคำนวณฐานปีนักษัตรไทยสัมพัทธ์
-            let zodiacIndex = (yearCE - 4) % 12; 
-            if (zodiacIndex < 0) zodiacIndex += 12;
-            const zodiacToThaiStar = [1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5];
-            let thaiYear = zodiacToThaiStar[zodiacIndex];
-
-            function generateRow(startNum) {
-                let row = [];
-                for (let i = 0; i < 7; i++) {
-                    let num = (startNum + i) % 7;
-                    row.push(num === 0 ? 7 : num);
-                }
-                return row;
-            }
-
-            let row1 = generateRow(thaiDay);    
-            let row2 = generateRow(thaiMonth);  
-            let row3 = generateRow(thaiYear);   
-            let row4 = [];                      
-
-            for (let i = 0; i < 7; i++) {
-                row4.push(row1[i] + row2[i] + row3[i]);
-            }
-
-            const tableBody = document.getElementById('fortuneTable');
-            tableBody.innerHTML = `
-                <tr class="hover:bg-purple-900/20 transition">
-                    <td class="p-4 text-xs md:text-sm text-gray-400 font-sans text-left font-medium">1. แถววัน</td>
-                    ${row1.map(n => `<td class="p-4 text-xl md:text-2xl font-black text-white">${n}</td>`).join('')}
-                </tr>
-                <tr class="hover:bg-purple-900/20 transition">
-                    <td class="p-4 text-xs md:text-sm text-gray-400 font-sans text-left font-medium">2. แถวเดือน</td>
-                    ${row2.map(n => `<td class="p-4 text-xl md:text-2xl font-black text-white">${n}</td>`).join('')}
-                </tr>
-                <tr class="hover:bg-purple-900/20 transition">
-                    <td class="p-4 text-xs md:text-sm text-gray-400 font-sans text-left font-medium">3. แถวปี</td>
-                    ${row3.map(n => `<td class="p-4 text-xl md:text-2xl font-black text-white">${n}</td>`).join('')}
-                </tr>
-                <tr class="bg-amber-500/10 border-t-2 border-amber-500/40">
-                    <td class="p-4 text-xs md:text-sm text-amber-400 font-sans text-left font-bold">4. ฐานกำลัง</td>
-                    ${row4.map(n => `<td class="p-4 text-xl md:text-2xl font-black text-amber-300">${n}</td>`).join('')}
-                </tr>
-            `;
-
-            let mainStar = row1[0]; 
-            let basePower = row4[0]; 
-            
-            document.getElementById('predictionBox').innerHTML = `🔮 กำลังดึงคำทำนายจากฐานข้อมูลดวงดาว...`;
-
             try {
-                let { data: houseData } = await supabase
+                // เรียกใช้งานตัวแปรลอยมาจากไฟล์ config.js ได้ทันที
+                const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+                let { data: calendarData } = await supabaseClient
+                    .from('thai_calendar_lookup')
+                    .select('*')
+                    .eq('solar_date', formattedISO)
+                    .maybeSingle();
+
+                if (!calendarData) {
+                    document.getElementById('predictionBox').innerHTML = `❌ ขออภัยครับ ไม่พบข้อมูลของวันที่ ${dateInput} ในฐานข้อมูลปฏิทิน 100 ปี โปรดทดสอบด้วยวันที่ 25/05/2520 ก่อนนะครับ`;
+                    return;
+                }
+
+                let thaiMonth = calendarData.thai_month_number;
+                let thaiYear = calendarData.thai_year_number;
+
+                const infoBox = document.getElementById('lunarInfoBox');
+                infoBox.classList.remove('hidden');
+                infoBox.innerHTML = `📅 ตรวจสอบปฏิทิน 100 ปีสำเร็จ: วันจันทรคติตรงกับ "${calendarData.thai_lunar_text}"`;
+
+                let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
+                let dayOfWeek = birthDate.getDay(); 
+                let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
+
+                const [hours, minutes] = timeInput.split(':').map(Number);
+                if (hours < 6) {
+                    thaiDay = thaiDay - 1;
+                    if (thaiDay === 0) thaiDay = 7;
+                }
+
+                function generateRow(startNum) {
+                    let row = [];
+                    for (let i = 0; i < 7; i++) {
+                        let num = (startNum + i) % 7;
+                        row.push(num === 0 ? 7 : num);
+                    }
+                    return row;
+                }
+
+                let row1 = generateRow(thaiDay);    
+                let row2 = generateRow(thaiMonth);  
+                let row3 = generateRow(thaiYear);   
+                let row4 = [];                      
+
+                for (let i = 0; i < 7; i++) {
+                    row4.push(row1[i] + row2[i] + row3[i]);
+                }
+
+                const tableBody = document.getElementById('fortuneTable');
+                tableBody.innerHTML = `
+                    <tr class="hover:bg-purple-900/20 transition">
+                        <td class="p-4 text-xs md:text-sm text-gray-400 font-sans text-left font-medium">1. แถววัน</td>
+                        ${row1.map(n => `<td class="p-4 text-xl md:text-2xl font-black text-white">${n}</td>`).join('')}
+                    </tr>
+                    <tr class="hover:bg-purple-900/20 transition">
+                        <td class="p-4 text-xs md:text-sm text-gray-400 font-sans text-left font-medium">2. แถวเดือน</td>
+                        ${row2.map(n => `<td class="p-4 text-xl md:text-2xl font-black text-white">${n}</td>`).join('')}
+                    </tr>
+                    <tr class="hover:bg-purple-900/20 transition">
+                        <td class="p-4 text-xs md:text-sm text-gray-400 font-sans text-left font-medium">3. แถวปี</td>
+                        ${row3.map(n => `<td class="p-4 text-xl md:text-2xl font-black text-white">${n}</td>`).join('')}
+                    </tr>
+                    <tr class="bg-amber-500/10 border-t-2 border-amber-500/40">
+                        <td class="p-4 text-xs md:text-sm text-amber-400 font-sans text-left font-bold">4. ฐานกำลัง</td>
+                        ${row4.map(n => `<td class="p-4 text-xl md:text-2xl font-black text-amber-300">${n}</td>`).join('')}
+                    </tr>
+                `;
+
+                let mainStar = row1[0]; 
+                let basePower = row4[0]; 
+
+                let { data: houseData } = await supabaseClient
                     .from('house_predictions')
                     .select('prediction_text')
                     .eq('house_name', 'อัตตะ')
                     .eq('star_number', mainStar)
                     .single();
 
-                let { data: baseData } = await supabase
+                let { data: baseData } = await supabaseClient
                     .from('base_predictions')
                     .select('prediction_text')
                     .eq('base_number', basePower)
@@ -220,7 +229,7 @@
 
             } catch (err) {
                 console.error(err);
-                document.getElementById('predictionBox').innerHTML = `❌ เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล Supabase`;
+                document.getElementById('predictionBox').innerHTML = `❌ เกิดข้อผิดพลาดในระบบฐานข้อมูล โปรดตรวจสอบไฟล์ config.js`;
             }
         }
     </script>
