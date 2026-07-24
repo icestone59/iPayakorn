@@ -97,7 +97,6 @@ async function calculateHoroscope() {
             row4.push(row1[i] + row2[i] + row3[i]);
         }
 
-        // เรนเดอร์ตารางพร้อมฝัง Data Attributes สำหรับทำระบบ Highlight
         const tableBody = document.getElementById('fortuneTable');
         tableBody.innerHTML = `
             <tr class="transition">
@@ -138,7 +137,6 @@ async function calculateHoroscope() {
             </tr>
         `;
 
-        // โหลดค่าเริ่มต้นที่ภพ อัตตะ ช่องแรก
         selectCell('house', 'อัตตะ', row1[0], 0);
 
     } catch (err) {
@@ -156,7 +154,7 @@ function selectCell(type, name, number, colIndex) {
 }
 
 // ==========================================
-// 🎨 4. ระบบสาดแสง Highlight อัจฉริยะโยงฐานที่ 4
+// 🎨 4. ระบบสาดแสง Highlight อัจฉริยะแบบพอดี (แก้ใหม่)
 // ==========================================
 function handleHighlight(type, number, colIndex) {
     // ล้างสีไฮไลต์เก่าออกให้หมดก่อน
@@ -165,29 +163,23 @@ function handleHighlight(type, number, colIndex) {
     });
 
     if (type === 'house') {
-        // กรณีคลิกตัวดาว (แถว 1-3): หาคอลัมน์ทั้งหมดที่มีเลขดาวนี้อยู่
-        const targetColumns = new Set();
-        
+        // 1. ไฮไลต์ "กรอบสว่าง" ให้ดาวทุกดวงที่เลขตรงกัน
         document.querySelectorAll(`.star-cell[data-star="${number}"]`).forEach(el => {
-            // สาดแสงสีทองใส่ดาวดวงที่เหมือนกันทั้งหมด
             el.classList.add('bg-amber-400/20', 'border-amber-400', 'ring-2', 'ring-amber-400/50');
-            targetColumns.add(el.getAttribute('data-col'));
         });
 
-        // วิ่งดิ่งลงไปไฮไลต์ฐานกำลัง (แถว 4) ของคอลัมน์เหล่านั้น
-        targetColumns.forEach(colIdx => {
-            const baseCell = document.querySelector(`.base-cell[data-col="${colIdx}"]`);
-            if (baseCell) {
-                baseCell.classList.add('bg-amber-400', 'text-[#0b071e]');
-            }
-        });
-    } else {
-        // กรณีคลิกที่ฐานกำลัง (แถว 4): ไฮไลต์ตัวเองเป็นสีทองทึบ
+        // 2. ถม "สีเหลืองทึบ" ที่ฐานกำลัง (แถว 4) **เฉพาะคอลัมน์ที่เราเพิ่งจิ้มเท่านั้น**
         const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
         if (baseCell) {
             baseCell.classList.add('bg-amber-400', 'text-[#0b071e]');
         }
-        // ไฮไลต์ดาว 3 ดวงข้างบนในคอลัมน์เดียวกันที่เป็นตัวสร้างฐานนี้ขึ้นมา
+    } else {
+        // กรณีจิ้มที่ฐานกำลังล่างสุด: ถมสีเหลืองทึบให้ตัวเอง
+        const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
+        if (baseCell) {
+            baseCell.classList.add('bg-amber-400', 'text-[#0b071e]');
+        }
+        // ไฮไลต์กรอบสว่างให้ดาว 3 ดวงข้างบนเฉพาะในคอลัมน์เดียวกัน
         document.querySelectorAll(`.star-cell[data-col="${colIndex}"]`).forEach(el => {
             el.classList.add('bg-amber-400/20', 'border-amber-400', 'ring-2', 'ring-amber-400/50');
         });
@@ -217,7 +209,7 @@ async function loadPrediction(type, name, number) {
                 .maybeSingle();
             
             if (error) throw error;
-            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ภพ ${name}] เมื่อตกเป็น [เลข ${number}] ในฐานข้อมูลครับ (รอโหรมาเติมข้อมูล)</span>`;
+            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ภพ ${name}] เมื่อตกเป็น [เลข ${number}] ในฐานข้อมูลครับ (รอคุณมาเติมข้อมูล)</span>`;
         } else {
             let { data, error } = await supabaseClient
                 .from('base_predictions')
@@ -226,7 +218,7 @@ async function loadPrediction(type, name, number) {
                 .maybeSingle();
             
             if (error) throw error;
-            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ฐานกำลัง ${number}] ในฐานข้อมูลครับ (รอโหรมาเติมข้อมูล)</span>`;
+            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ฐานกำลัง ${number}] ในฐานข้อมูลครับ (รอคุณมาเติมข้อมูล)</span>`;
         }
 
         titleBox.innerHTML = `🔮 ผลวิเคราะห์ดวงเจาะลึก: ภพ ${name} (ดาวเลข ${number})`;
