@@ -154,7 +154,7 @@ function selectCell(type, name, number, colIndex) {
 }
 
 // ==========================================
-// 🎨 4. ระบบสาดแสง Highlight ขาวจางใต้เลขฐาน 3 ตรงๆ (เป๊ะตามสั่ง!)
+// 🎨 4. ระบบสาดแสง Highlight ขาวจางใต้เลขฐาน 3
 // ==========================================
 function handleHighlight(type, number, colIndex) {
     document.querySelectorAll('.fortune-cell').forEach(el => {
@@ -171,7 +171,6 @@ function handleHighlight(type, number, colIndex) {
             el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
 
-        // 🔮 สแกนหาตัวเลขเดียวกันที่ตกในแถวที่ 3 (แถวปี) แล้วสาดแสงขาวจางใส่ฐานกำลังด้านล่างมันทันที!
         const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
         if (row3Match) {
             const targetCol = row3Match.getAttribute('data-col');
@@ -200,45 +199,91 @@ function handleHighlight(type, number, colIndex) {
 }
 
 // ==========================================
-// 📡 5. ฟังก์ชันดึงคำทำนายจากฐานข้อมูลดั้งเดิม (เสถียร 100% ไม่พึ่งพา AI)
+// 📡 5. 🔮 [NEW] ฟังก์ชันถักทอคำทำนาย 4 ฐานประสานอินทรีย์
 // ==========================================
 async function loadPrediction(type, name, number) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
-    titleBox.innerText = `⏳ กำลังอ่านคัมภีร์: ${name} (เลข ${number})...`;
+    titleBox.innerText = `⏳ กำลังคำนวณโยงสายสัมพันธ์ดวงดาว...`;
     
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        let resultText = "";
-
-        if (type === 'house') {
-            let { data, error } = await supabaseClient
-                .from('house_predictions')
-                .select('prediction_text')
-                .eq('house_name', name)
-                .eq('star_number', number)
-                .maybeSingle();
-            
-            if (error) throw error;
-            resultText = data ? data.prediction_text : `📝 [ภพ ${name} ตกเลข ${number}] ยังไม่มีข้อมูลคำทำนายในระบบ (คุณสามารถเพิ่มคำทำนายในตาราง house_predictions บน Supabase ได้เลยครับ)`;
-        } else {
-            let { data, error } = await supabaseClient
-                .from('base_predictions')
-                .select('prediction_text')
-                .eq('base_number', number)
-                .maybeSingle();
-            
-            if (error) throw error;
-            resultText = data ? data.prediction_text : `📝 [ฐานกำลัง ${number}] ยังไม่มีข้อมูลคำทำนายในระบบ (คุณสามารถเพิ่มคำทำนายในตาราง base_predictions บน Supabase ได้เลยครับ)`;
+        
+        // 1. ค้นหาจุดเกาะเกี่ยวในแถวที่ 3 และฐานที่ 4 ของดาวดวงนี้ก่อนเลย
+        let connectedRow3House = "ไม่พบจุดเกาะ";
+        let connectedBaseNumber = null;
+        
+        const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
+        if (row3Match) {
+            const targetCol = row3Match.getAttribute('data-col');
+            connectedRow3House = row3Houses[targetCol];
+            const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
+            if (baseCell) {
+                connectedBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
+            }
         }
 
-        titleBox.innerHTML = `🔮 ผลวิเคราะห์ดวงชะตา: ภพ ${name} (ดาวเลข ${number})`;
-        textBox.innerHTML = `<div class="leading-relaxed text-gray-200 text-sm md:text-base">${resultText}</div>`;
+        // 2. ดึงข้อมูล 3 อย่างพร้อมกันจากเบื้องหลัง (Fast Queries ด้วย Promise.all)
+        const fetchTasks = [];
+        
+        // - ดึงคำทำนายภพที่คลิก
+        if (type === 'house') {
+            fetchTasks.push(supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', name).eq('star_number', number).maybeSingle());
+        } else {
+            fetchTasks.push(Promise.resolve({ data: { prediction_text: `คุณกำลังเจาะลึกที่ตัวเลขฐานกำลังโดยตรง` } }));
+        }
+        
+        // - ดึงคำทำนายภวสัมพันธ์ในแถวที่ 3 (ผลลัพธ์กรรมปลายทาง)
+        if (row3Match) {
+            fetchTasks.push(supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', connectedRow3House).eq('star_number', number).maybeSingle());
+        } else {
+            fetchTasks.push(Promise.resolve({ data: null }));
+        }
+        
+        // - ดึงคำทำนายฐานกำลังที่ 4 (ฐานรองรับความมั่นคง)
+        if (connectedBaseNumber) {
+            fetchTasks.push(supabaseClient.from('base_predictions').select('prediction_text').eq('base_number', connectedBaseNumber).maybeSingle());
+        } else {
+            fetchTasks.push(Promise.resolve({ data: null }));
+        }
+
+        const [resCurrent, resRow3, resBase] = await Promise.all(fetchTasks);
+
+        // 3. สกัดข้อความออกมาเตรียมร้อยเรียง
+        const textCurrent = resCurrent.data ? resCurrent.data.prediction_text : `ยังไม่มีข้อมูลภพ ${name}`;
+        const textRow3 = (resRow3 && resRow3.data) ? resRow3.data.prediction_text : `ไม่มีข้อมูลจุดเกาะแถว 3`;
+        const textBase = (resBase && resBase.data) ? resBase.data.prediction_text : `ไม่มีข้อมูลฐานรองรับ`;
+
+        // 4. 🪄 ประกอบร่างถักทอเป็นเรื่องราว 4 ฐานแบบไร้รอยต่อ
+        titleBox.innerHTML = `🔮 คัมภีร์วิเคราะห์สายสัมพันธ์ดวงดาว: ดาวเลข ${number}`;
+        
+        textBox.innerHTML = `
+            <div class="space-y-4 text-sm md:text-base leading-relaxed text-gray-200">
+                <div class="p-3 bg-white/5 rounded-lg border border-white/10">
+                    <span class="text-amber-400 font-bold block mb-1">🎬 1. จุดเริ่มต้นชะตา (ภพ ${name}):</span>
+                    <span>เมื่อดาวเลข ${number} สถิตในภพ ${name} ส่งผลให้พื้นดวงดั้งเดิมของคุณระบุว่า: ${textCurrent}</span>
+                </div>
+                
+                <div class="p-3 bg-white/5 rounded-lg border border-white/10">
+                    <span class="text-purple-400 font-bold block mb-1">🔄 2. ทางเดินและปลายทางชะตา (โยงเข้าแถว 3 ภพ ${connectedRow3House}):</span>
+                    <span>และเมื่อสืบสายสัมพันธ์ตามวิถีดาว ดาวดวงนี้ได้วิ่งไปส่งผลลัพธ์สุดท้ายที่ <strong>ภพ ${connectedRow3House}</strong> ซึ่งหมายความว่า สิ่งที่เกิดขึ้นในตอนแรกจะแปรเปลี่ยนหรือดำเนินไปสู่ทิศทางที่ว่า: ${textRow3}</span>
+                </div>
+                
+                <div class="p-3 bg-white/5 rounded-lg border border-white/10">
+                    <span class="text-emerald-400 font-bold block mb-1">🧱 3. รากฐานรองรับความมั่นคง (ฐานกำลังที่ 4 เลข ${connectedBaseNumber || '?' }):</span>
+                    <span>โดยดวงชะตาสายนี้ทั้งหมด ถูกค้ำจุนและแบกรับไว้ด้วย พลังของ <strong>ฐานกำลังเลข ${connectedBaseNumber || '?' }</strong> ซึ่งจะเป็นตัวชี้วัดความมั่นคง ความสำเร็จ หรือเป็นทางแก้เคล็ดของเรื่องราวทั้งหมด โดยมีอิทธิพลดังนี้คือ: ${textBase}</span>
+                </div>
+                
+                <div class="pt-2 border-t border-white/10 text-center text-xs text-amber-500/60 font-sans">
+                    💡 โหราศาสตร์ 4 ฐานสัมพันธ์: อ่านต้นดวง (แถว 1-2) โยงกรรมปลายทาง (แถว 3) ค้ำด้วยฐานพลัง (แถว 4)
+                </div>
+            </div>
+        `;
 
     } catch (err) {
-        console.error("Database Fetch Error:", err);
-        titleBox.innerHTML = `❌ เกิดข้อผิดพลาดในการดึงข้อมูล`;
+        console.error("Stitching Engine Error:", err);
+        titleBox.innerHTML = `❌ ระบบถักทอคำทำนายขัดข้อง`;
         textBox.innerHTML = `<span class="text-red-400">Error: ${err.message || err}</span>`;
     }
 }
