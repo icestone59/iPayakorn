@@ -15,19 +15,21 @@ export default async function handler(req, res) {
 จงทำนายดวงชะตาเจาะลึกใน ภพ "${houseName}" ที่ตกเลขดาว "${starNumber}" โดยมีฐานกำลังรองรับคือเลข "${baseNumber}" 
 จงวิเคราะห์ความหมายให้ออกมาเป็นคำทำนายภาษาไทยที่นุ่มลึก สละสลวย (ความยาวประมาณ 3-4 บรรทัด)`;
 
-    try {
-        // 🚀 อัปเดตเปลี่ยนลิงก์ไปใช้โมเดลฟรีตัวล่าสุด gemini-2.0-flash เพื่อแก้ปัญหาโมเดลเก่าหาไม่เจอ
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                contents: [{
-                    parts: [{ text: prompt }]
-                }]
-            })
-        });
+   // ... โค้ดส่วนบนเหมือนเดิม ...
+try {
+    // 🚀 ทดลองเปลี่ยนจาก gemini-2.0-flash เป็น gemini-2.0-flash-lite หรือ gemini-2.5-flash
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            contents: [{
+                parts: [{ text: prompt }]
+            }]
+        })
+    });
+// ... โค้ดส่วนล่างเหมือนเดิม ...
 
         const data = await response.json();
         
