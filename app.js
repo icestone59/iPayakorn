@@ -102,7 +102,7 @@ async function calculateHoroscope() {
             <tr class="transition">
                 <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
                 ${row1.map((n, i) => `
-                    <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                    <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
                         <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row1Houses[i]}</div>
                         <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                     </td>
@@ -111,7 +111,7 @@ async function calculateHoroscope() {
             <tr class="transition">
                 <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
                 ${row2.map((n, i) => `
-                    <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                    <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
                         <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row2Houses[i]}</div>
                         <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                     </td>
@@ -120,7 +120,7 @@ async function calculateHoroscope() {
             <tr class="transition">
                 <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
                 ${row3.map((n, i) => `
-                    <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                    <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
                         <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row3Houses[i]}</div>
                         <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                     </td>
@@ -129,14 +129,15 @@ async function calculateHoroscope() {
             <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
                 <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
                 ${row4.map((n, i) => `
-                    <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3">
-                        <div class="text-[10px] md:text-xs text-amber-500/60 font-sans">กำลัง</div>
-                        <div class="text-lg md:text-2xl font-black text-amber-300">${n}</div>
+                    <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3 transition-all duration-200">
+                        <div class="base-label text-[10px] md:text-xs text-amber-500/60 font-sans">กำลัง</div>
+                        <div class="base-num text-lg md:text-2xl font-black text-amber-300">${n}</div>
                     </td>
                 `).join('')}
             </tr>
         `;
 
+        // สั่งรันคำนวณเริ่มต้นที่ช่องแรก อัตตะ
         selectCell('house', 'อัตตะ', row1[0], 0);
 
     } catch (err) {
@@ -146,7 +147,7 @@ async function calculateHoroscope() {
 }
 
 // ==========================================
-// 🎯 3. ฟังก์ชันควบคุมการคลิก (เรียกคำทำนาย + สั่ง Highlight)
+// 🎯 3. ฟังก์ชันควบคุมการคลิกช่องดวงชะตา
 // ==========================================
 function selectCell(type, name, number, colIndex) {
     handleHighlight(type, number, colIndex);
@@ -154,34 +155,53 @@ function selectCell(type, name, number, colIndex) {
 }
 
 // ==========================================
-// 🎨 4. ระบบสาดแสง Highlight อัจฉริยะแบบพอดี (แก้ใหม่)
+// 🎨 4. ระบบสาดแสง Highlight ขาวจางตามหลักโหรแถว 3
 // ==========================================
 function handleHighlight(type, number, colIndex) {
-    // ล้างสีไฮไลต์เก่าออกให้หมดก่อน
+    // 🧽 ล้างสถานะไฮไลต์และสีตัวอักษรเก่าออกทั้งหมดก่อน
     document.querySelectorAll('.fortune-cell').forEach(el => {
-        el.classList.remove('bg-amber-400/20', 'border-amber-400', 'ring-2', 'ring-amber-400/50', 'bg-amber-400', 'text-[#0b071e]');
+        el.classList.remove('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20', 'bg-white/20', 'border-white/50');
+    });
+    document.querySelectorAll('.base-label').forEach(el => el.classList.remove('text-white/80'));
+    document.querySelectorAll('.base-num').forEach(el => {
+        el.classList.remove('text-white');
+        el.classList.add('text-amber-300'); // คืนค่าสีทองปกติให้ฐานกำลัง
     });
 
     if (type === 'house') {
-        // 1. ไฮไลต์ "กรอบสว่าง" ให้ดาวทุกดวงที่เลขตรงกัน
+        // 1. สาดสีขาวจางเน้นรอบดาวทุกตัวที่เลขดวงตรงกัน (แถว 1-3)
         document.querySelectorAll(`.star-cell[data-star="${number}"]`).forEach(el => {
-            el.classList.add('bg-amber-400/20', 'border-amber-400', 'ring-2', 'ring-amber-400/50');
+            el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
 
-        // 2. ถม "สีเหลืองทึบ" ที่ฐานกำลัง (แถว 4) **เฉพาะคอลัมน์ที่เราเพิ่งจิ้มเท่านั้น**
-        const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
-        if (baseCell) {
-            baseCell.classList.add('bg-amber-400', 'text-[#0b071e]');
+        // 2. 🔮 [สูตรลับโหร] วิ่งไปสแกนหาว่า เลขดวงนี้ตกอยู่ที่ไหนใน "แถวที่ 3 (data-row=3)"
+        const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
+        if (row3Match) {
+            const targetCol = row3Match.getAttribute('data-col');
+            const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
+            if (baseCell) {
+                // ถมพื้นหลังขาวจางหรูหรา ไม่แย่งซีน
+                baseCell.classList.add('bg-white/20', 'border-white/50');
+                // เปลี่ยนสีตัวหนังสือข้างในให้อ่านง่ายคมชัดขึ้น
+                baseCell.querySelector('.base-label').classList.add('text-white/80');
+                const baseNumEl = baseCell.querySelector('.base-num');
+                baseNumEl.classList.remove('text-amber-300');
+                baseNumEl.classList.add('text-white');
+            }
         }
     } else {
-        // กรณีจิ้มที่ฐานกำลังล่างสุด: ถมสีเหลืองทึบให้ตัวเอง
+        // กรณีผู้ใช้คลิกเลือกที่ฐานกำลัง (แถว 4) โดยตรง
         const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
         if (baseCell) {
-            baseCell.classList.add('bg-amber-400', 'text-[#0b071e]');
+            baseCell.classList.add('bg-white/20', 'border-white/50');
+            baseCell.querySelector('.base-label').classList.add('text-white/80');
+            const baseNumEl = baseCell.querySelector('.base-num');
+            baseNumEl.classList.remove('text-amber-300');
+            baseNumEl.classList.add('text-white');
         }
-        // ไฮไลต์กรอบสว่างให้ดาว 3 ดวงข้างบนเฉพาะในคอลัมน์เดียวกัน
+        // ไฮไลต์ดาว 3 ดวงข้างบนเฉพาะในคอลัมน์เดียวกัน
         document.querySelectorAll(`.star-cell[data-col="${colIndex}"]`).forEach(el => {
-            el.classList.add('bg-amber-400/20', 'border-amber-400', 'ring-2', 'ring-amber-400/50');
+            el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
     }
 }
@@ -194,7 +214,6 @@ async function loadPrediction(type, name, number) {
     const textBox = document.getElementById('predictionBox');
     
     titleBox.innerText = `⏳ กำลังเปิดคัมภีร์เรื่อง: ${name} (เลข ${number})...`;
-    textBox.innerHTML = `<span class="text-gray-400">กำลังดึงคำทำนายจากฐานข้อมูล...</span>`;
     
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -209,7 +228,7 @@ async function loadPrediction(type, name, number) {
                 .maybeSingle();
             
             if (error) throw error;
-            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ภพ ${name}] เมื่อตกเป็น [เลข ${number}] ในฐานข้อมูลครับ (รอคุณมาเติมข้อมูล)</span>`;
+            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ภพ ${name}] เมื่อตกเป็น [เลข ${number}] ในฐานข้อมูลครับ (รอคุณมาเติมข้อมูลให้ครบ)</span>`;
         } else {
             let { data, error } = await supabaseClient
                 .from('base_predictions')
@@ -218,7 +237,7 @@ async function loadPrediction(type, name, number) {
                 .maybeSingle();
             
             if (error) throw error;
-            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ฐานกำลัง ${number}] ในฐานข้อมูลครับ (รอคุณมาเติมข้อมูล)</span>`;
+            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ฐานกำลัง ${number}] ในฐานข้อมูลครับ (รอคุณมาเติมข้อมูลให้ครบ)</span>`;
         }
 
         titleBox.innerHTML = `🔮 ผลวิเคราะห์ดวงเจาะลึก: ภพ ${name} (ดาวเลข ${number})`;
