@@ -1,12 +1,10 @@
-// api/predict.js (เวอร์ชันสลับมาใช้ Google Gemini ฟรี 100%)
+// api/predict.js (เวอร์ชันอัปเดตโมเดลฟรีล่าสุด)
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
     const { houseName, starNumber, baseNumber } = req.body;
-    
-    // เปลี่ยนมาดึงรหัสกุญแจของ Gemini แทน
     const apiKey = process.env.GEMINI_API_KEY; 
 
     if (!apiKey) {
@@ -18,8 +16,8 @@ export default async function handler(req, res) {
 จงวิเคราะห์ความหมายให้ออกมาเป็นคำทำนายภาษาไทยที่นุ่มลึก สละสลวย (ความยาวประมาณ 3-4 บรรทัด)`;
 
     try {
-        // ยิงท่อตรงไปที่ Google Gemini API (ใช้โมเดล gemini-1.5-flash ตัวแรงและฟรี)
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+        // 🚀 อัปเดตเปลี่ยนลิงก์ไปใช้โมเดลฟรีตัวล่าสุด gemini-2.0-flash เพื่อแก้ปัญหาโมเดลเก่าหาไม่เจอ
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -37,7 +35,6 @@ export default async function handler(req, res) {
             return res.status(500).json({ error: `Gemini แจ้งข้อผิดพลาด: ${data.error.message}` });
         }
 
-        // แกะกล่องเอาคำทำนายที่ Gemini ส่งกลับมา
         if (data.candidates && data.candidates[0]?.content?.parts[0]?.text) {
             const aiPrediction = data.candidates[0].content.parts[0].text;
             return res.status(200).json({ prediction: aiPrediction });
