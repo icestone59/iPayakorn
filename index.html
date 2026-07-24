@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ผังดวงชะตาเลข 7 ตัว 4 ฐาน</title>
-    <!-- ใช้ Tailwind CSS v3 ตัวเสถียรที่สุดเพื่อโครงสร้างหรูหราดั้งเดิม -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .fortune-cell {
@@ -24,12 +23,10 @@
             <p class="text-gray-400 text-sm mt-2 font-light">ระบบถักทอคำทำนายและโยงใยคู่กำลังดาวสะท้อนสองทาง</p>
         </div>
 
-        <!-- ========================================== -->
-        <!--  🎯 MAIN SPLIT LAYOUT (ซ้ายกรอก - ขวาแสดงผล) -->
-        <!-- ========================================== -->
+        <!-- MAIN SPLIT LAYOUT -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             
-            <!-- 📁 ฝั่งซ้าย: กล่องกรอกข้อมูล (กว้าง 4 ส่วน ดีไซน์ดั้งเดิมของคุณ) -->
+            <!-- 📁 ฝั่งซ้าย: กล่องกรอกข้อมูล (Layout เดิมของคุณคู่หู) -->
             <div class="lg:col-span-4 bg-[#131a26] p-6 rounded-2xl border border-purple-900/30 shadow-2xl space-y-4">
                 <h2 class="text-base font-semibold text-purple-300 border-b border-purple-900/20 pb-2">📋 ข้อมูลเจ้าชะตา</h2>
                 <form id="horoscopeForm" onsubmit="event.preventDefault();" class="space-y-4">
@@ -41,7 +38,7 @@
                                class="p-2.5 bg-purple-950/20 border border-purple-900/40 rounded-md text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-purple-500 font-sans w-full">
                     </div>
 
-                    <!-- ช่องกรอกเวลาเกิด (เปลี่ยนเป็น text เพื่อสยบบั๊กวินาที ถนอมความสวยงามดั้งเดิม) -->
+                    <!-- ช่องกรอกเวลาเกิด -->
                     <div class="flex flex-col">
                         <label for="birthTime" class="text-sm font-medium text-gray-300 mb-1">เวลาเกิด (รูปแบบ 24 ชม.)</label>
                         <input type="text" id="birthTime" name="birthTime" required placeholder="ชช:นน (เช่น 10:51)" maxlength="5"
@@ -58,7 +55,7 @@
                 </form>
             </div>
 
-            <!-- 🔮 ฝั่งขวา: แสดงตารางและคำทำนาย (กว้าง 8 ส่วน) -->
+            <!-- 🔮 ฝั่งขวา: แสดงตารางและคำทำนาย -->
             <div class="lg:col-span-8 space-y-6">
                 
                 <!-- แถบรายงานปฏิทิน 100 ปี -->
@@ -95,7 +92,7 @@
                     </div>
                 </div>
 
-                <!-- กล่องแสดงคำทำนายรวมผืนเดียว -->
+                <!-- กล่องแสดงคำทำนายรวม -->
                 <div class="space-y-3 bg-[#131a26]/20 p-5 rounded-2xl border border-purple-900/10">
                     <h3 id="predictionTitle" class="text-lg md:text-xl font-bold text-amber-400 flex items-center gap-2 px-1">
                         🔮 คำทำนายดวงชะตาของคุณ
@@ -111,7 +108,6 @@
 
     </div>
 
-    <!-- สคริปต์เชื่อมต่อโครงสร้างระบบ -->
     <script src="config.js"></script>
     <script src="app.js"></script>
 </body>

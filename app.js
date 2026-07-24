@@ -19,11 +19,17 @@ async function calculateHoroscope() {
     
     if (!solarDateEl || !birthTimeEl) return;
     
-    const dateInput = solarDateEl.value;
-    const timeInput = birthTimeEl.value;
+    const dateInput = solarDateEl.value.trim();
+    const timeInput = birthTimeEl.value.trim();
 
     if (dateInput.length < 10 || !timeInput) {
         alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน และระบุเวลาเกิดครับ');
+        return;
+    }
+
+    // 🎯 [SUPER FIXED] เกราะป้องกันการตัดคำเวลาล่ม ถ้าพิมพ์ไม่ครบ 5 หลักหรือไม่มีเครื่องหมายโคลอน ให้เตือนผู้ใช้แทนการ Crash
+    if (!timeInput.includes(':') || timeInput.length < 5) {
+        alert('กรุณาระบุเวลาเกิดให้ถูกต้องตามรูปแบบ 24 ชม. เช่น 10:51 หรือ 07:05 ครับ');
         return;
     }
 
@@ -56,7 +62,6 @@ async function calculateHoroscope() {
         const currentYearTH = new Date().getFullYear() + 543;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-        // แสดงผลลัพธ์ปฏิทินไทยด้านขวา
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
@@ -199,7 +204,7 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
-        // ระบบเดินหน้า One-Way สายตรง: 11 คือ 11 ไม่ดึงดวงอื่นมั่วซั่ว
+        // ระบบเดินหน้า One-Way สายตรง: 11 คือ 11 ไม่ดึงมั่ว
         let mirroredStar = undefined;
         if (targetBaseNumber && powerToStar[targetBaseNumber] !== undefined) {
             mirroredStar = powerToStar[targetBaseNumber];
@@ -260,7 +265,7 @@ async function loadPrediction(type, name, number, colIndex) {
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8">
                     เกณฑ์ดวงชะตาโดยรวมในสายดาวหลัก<strong class="text-amber-300 font-bold">${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนที่แท้จริงของคุณนั้น เป็นคน${textR2} 
                     ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างและผู้หลักผู้ใหญ่นั้นระบุว่า${textR1} 
-                    ซึ่งกระแสแรงเหวี่ยงของชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ขับเคลื่อนและส่งผลลัพธ์ปลายทางในชีวิตที่เด่นชัดว่า${textR3}
+                    ซึ่งกระแสแรงเหวี่ยงของชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ขับเคลื่อนและส่งผลลัพธ์ปลายทาง in ชีวิตที่เด่นชัดว่า${textR3}
                 </p>
                 
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8 mt-4 pt-4 border-t border-white/5">
@@ -277,7 +282,7 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 }
 
-// ระบบจัดการ Auto-Slash สำหรับวันที่ และ Auto-Colon สำหรับเวลา
+// ฟังก์ชันดัดแปลงตัวหนังสืออัตโนมัติ
 function handleDateInput(e) {
     let value = e.target.value.replace(/\D/g, ''); 
     let formatted = '';
@@ -305,7 +310,6 @@ function handleTimeInput(e) {
     e.target.value = formatted;
 }
 
-// ผูกระบบจัดฟอร์แมตข้อมูลอัตโนมัติเมื่อหน้าเว็บโหลดเสร็จ
 document.addEventListener('DOMContentLoaded', () => {
     const solarDateInput = document.getElementById('solarDate');
     const birthTimeInput = document.getElementById('birthTime');
