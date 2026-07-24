@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>iPAYAKORN - เลข 7 ตัว 4 ฐาน</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         body {
             background-color: #0b071e;
@@ -14,62 +15,30 @@
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 md:p-8">
 
-    <!-- ขยายความกว้างสูงสุดเป็น max-w-6xl เพื่อให้เต็มตาบนจอ Desktop -->
-    <div class="w-full max-w-6xl bg-[#160f38] border border-amber-500/30 rounded-2xl shadow-2xl p-6 md:p-10 transition-all">
+    <div class="w-full max-w-6xl bg-[#160f38] border border-amber-500/30 rounded-2xl shadow-2xl p-6 md:p-10">
         
-        <!-- 🖼️ ส่วนหัวข้อเว็บ: โลโก้ + Title iPAYAKORN -->
+        <!-- ส่วนหัวข้อเว็บ -->
         <div class="flex flex-col items-center text-center mb-10">
             <img src="image/ipayakorn-Logo.png" alt="ipayakorn.com Logo" class="h-16 md:h-24 object-contain mb-3">
             <h1 class="text-3xl md:text-5xl font-black text-amber-400 tracking-wider mb-2 drop-shadow-[0_2px_10px_rgba(251,191,36,0.3)]">iPAYAKORN</h1>
             <p class="text-gray-400 text-sm md:text-lg">ระบบคำนวณดวงชะตาเลข 7 ตัว 4 ฐานอัจฉริยะ</p>
         </div>
 
-        <!-- ปรับสัดส่วนกริดบน Desktop ให้ฝั่งตารางกว้างสะใจยิ่งขึ้น -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
-            <!-- ส่วนที่ 1: ฟอร์มกรอกข้อมูล (กินพื้นที่ 4 ใน 12 ส่วน) -->
+            <!-- ส่วนที่ 1: ฟอร์มกรอกข้อมูล -->
             <div class="lg:col-span-4 space-y-5 bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg text-base">
                 <h2 class="text-xl md:text-2xl font-bold text-amber-300 mb-4 border-b border-purple-500/30 pb-2">ข้อมูลวันเกิด</h2>
                 
                 <div>
-                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">วันเกิดสากล</label>
-                    <input type="date" id="solarDate" required class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400">
+                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">วันเกิดสากล (วัน/เดือน/ปี พ.ศ.)</label>
+                    <input type="text" id="solarDate" placeholder="วว/ดด/ปปปป เช่น 25/05/2520" maxlength="10" required 
+                           class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
                 </div>
 
                 <div>
                     <label class="block text-sm text-gray-400 mb-1.5 font-medium">เวลาเกิด (ตกฟาก)</label>
-                    <input type="time" id="birthTime" value="09:00" required class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400">
-                </div>
-
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">เดือนไทย (จันทรคติ)</label>
-                    <select id="thaiMonth" class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400">
-                        <option value="5">เดือน 5 (เม.ย.)</option>
-                        <option value="6">เดือน 6 (พ.ค.)</option>
-                        <option value="7">เดือน 7 (มิ.ย.)</option>
-                        <option value="1">เดือน 8 / 8-8 (ก.ค.)</option>
-                        <option value="2">เดือน 9 (ส.ค.)</option>
-                        <option value="3">เดือน 10 (ก.ย.)</option>
-                        <option value="4">เดือน 11 (ต.ค.)</option>
-                        <option value="5">เดือน 12 (พ.ย.)</option>
-                        <option value="6">เดือน 1 (ธ.ค.)</option>
-                        <option value="7">เดือน 2 (ม.ค.)</option>
-                        <option value="1">เดือน 3 (ก.พ.)</option>
-                        <option value="2">เดือน 4 (มี.ค.)</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">ปีนักษัตรไทย</label>
-                    <select id="thaiYear" class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400">
-                        <option value="1">ปีชวด / ปีมะแม</option>
-                        <option value="2">ปีฉลู / ปีวอก</option>
-                        <option value="3">ปีขาล / ปีระกา</option>
-                        <option value="4">ปีเถาะ / ปีจอ</option>
-                        <option value="5">ปีมะโรง / ปีกุน</option>
-                        <option value="6">ปีมะเส็ง</option>
-                        <option value="7">ปีมะเมีย</option>
-                    </select>
+                    <input type="time" id="birthTime" value="09:00" required class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center">
                 </div>
 
                 <button onclick="calculateHoroscope()" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-[#0b071e] font-black text-lg py-3.5 px-4 rounded-lg shadow-xl transition duration-200 mt-6 cursor-pointer tracking-wider">
@@ -77,7 +46,7 @@
                 </button>
             </div>
 
-            <!-- ส่วนที่ 2: ตารางแสดงผลดวงชะตา (กินพื้นที่ 8 ใน 12 ส่วน) -->
+            <!-- ส่วนที่ 2: ตารางแสดงผลดวงชะตา -->
             <div class="lg:col-span-8 space-y-8">
                 <div class="bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg">
                     <h2 class="text-xl md:text-2xl font-bold text-amber-300 mb-6 text-center">ผังดวงชะตาเลข 7 ตัว</h2>
@@ -103,9 +72,9 @@
                     </div>
                 </div>
 
-                <!-- ส่วนแสดงผลคำทำนาย ขยายตัวหนังสือให้อ่านง่ายเต็มตา -->
+                <!-- ส่วนแสดงผลคำทำนายจริงจากฐานข้อมูล -->
                 <div class="bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg">
-                    <h3 class="text-xl font-bold text-amber-300 mb-3 flex items-center gap-2">🔮 วิเคราะห์พื้นดวงชะตาเบื้องต้น</h3>
+                    <h3 class="text-xl font-bold text-amber-300 mb-3 flex items-center gap-2">🔮 ผลพยากรณ์เจาะลึกจากฐานข้อมูล</h3>
                     <div id="predictionBox" class="text-gray-300 text-base md:text-lg bg-[#0b071e] p-5 rounded-lg min-h-[120px] leading-relaxed border border-purple-950">
                         กรอกข้อมูลวันเกิดแล้วกดปุ่ม "คำนวณดวงชะตา" เพื่ออ่านผลวิเคราะห์ดาวเด่นในดวงคุณ...
                     </div>
@@ -115,18 +84,43 @@
     </div>
 
     <script>
-        function calculateHoroscope() {
+        // 🔑 เชื่อมต่อท่อเข้ากับโปรเจกต์ Supabase ของคุณ
+        const SUPABASE_URL = 'ใส่ URL ของคุณตรงนี้';
+        const SUPABASE_ANON_KEY = 'ใส่ ANON KEY ของคุณตรงนี้';
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 🪄 ปรับปรุงระบบ Auto-Slash ใหม่หมดจด: รองรับทั้งการพิมพ์และการวางยาวๆ
+        document.getElementById('solarDate').addEventListener('input', function (e) {
+            let value = e.target.value.replace(/\D/g, ''); // ล้างค่าที่ไม่ใช่ตัวเลูขออกให้หมด
+            let formatted = '';
+            
+            if (value.length > 0) {
+                formatted = value.slice(0, 2);
+                if (value.length > 2) {
+                    formatted += '/' + value.slice(2, 4);
+                    if (value.length > 4) {
+                        formatted += '/' + value.slice(4, 8);
+                    }
+                }
+            }
+            e.target.value = formatted;
+        });
+
+        // 🎯 แก้ไขคำสำคัญตรงนี้จาก async class เป็น async function เรียบร้อยครับ!
+        async function calculateHoroscope() {
             const dateInput = document.getElementById('solarDate').value;
             const timeInput = document.getElementById('birthTime').value;
-            const thaiMonth = parseInt(document.getElementById('thaiMonth').value);
-            const thaiYear = parseInt(document.getElementById('thaiYear').value);
 
-            if (!dateInput || !timeInput) {
-                alert('กรุณากรอกวันเกิดและเวลาเกิดให้ครบถ้วนครับ');
+            if (dateInput.length < 10 || !timeInput) {
+                alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 25/05/2520) และระบุเวลาเกิดครับ');
                 return;
             }
 
-            let birthDate = new Date(dateInput);
+            const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
+            const yearCE = partsYear - 543;
+            
+            let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
+            
             let dayOfWeek = birthDate.getDay(); 
             let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
 
@@ -135,6 +129,27 @@
                 thaiDay = thaiDay - 1;
                 if (thaiDay === 0) thaiDay = 7;
             }
+
+            // สูตรคำนวณฐานเดือนไทยสัมพัทธ์
+            let thaiMonth = 1;
+            if (partsMonth === 4) thaiMonth = 5;       
+            else if (partsMonth === 5) thaiMonth = 6;  
+            else if (partsMonth === 6) thaiMonth = 7;  
+            else if (partsMonth === 7) thaiMonth = 1;  
+            else if (partsMonth === 8) thaiMonth = 2;  
+            else if (partsMonth === 9) thaiMonth = 3;  
+            else if (partsMonth === 10) thaiMonth = 4; 
+            else if (partsMonth === 11) thaiMonth = 5; 
+            else if (partsMonth === 12) thaiMonth = 6; 
+            else if (partsMonth === 1) thaiMonth = 7;  
+            else if (partsMonth === 2) thaiMonth = 1;  
+            else if (partsMonth === 3) thaiMonth = 2;  
+
+            // สูตรคำนวณฐานปีนักษัตรไทยสัมพัทธ์
+            let zodiacIndex = (yearCE - 4) % 12; 
+            if (zodiacIndex < 0) zodiacIndex += 12;
+            const zodiacToThaiStar = [1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4, 5];
+            let thaiYear = zodiacToThaiStar[zodiacIndex];
 
             function generateRow(startNum) {
                 let row = [];
@@ -154,7 +169,6 @@
                 row4.push(row1[i] + row2[i] + row3[i]);
             }
 
-            // เพิ่มขนาดฟอนต์ตัวเลขในตารางเป็น text-xl md:text-2xl เพื่อความสะใจบนจอใหญ่
             const tableBody = document.getElementById('fortuneTable');
             tableBody.innerHTML = `
                 <tr class="hover:bg-purple-900/20 transition">
@@ -175,15 +189,39 @@
                 </tr>
             `;
 
-            const starNames = ["", "ดาวอาทิตย์ (๑)", "ดาวจันทร์ (๒)", "ดาวอังคาร (๓)", "ดาวพุธ (๔)", "ดาวพฤหัสฯ (๕)", "ดาวศุกร์ (๖)", "ดาวเสาร์ (๗)"];
             let mainStar = row1[0]; 
             let basePower = row4[0]; 
             
-            document.getElementById('predictionBox').innerHTML = `
-                ✨ <strong class="text-amber-400">ดาวเจ้าเรือนอัตตะ (ตัวตนของคุณ):</strong> คือ <span class="underline decoration-amber-500/50 font-semibold">${starNames[mainStar]}</span> <br>
-                สถิตอยู่บนฐานกำลังทับซ้อนเท่ากับ <strong class="text-xl text-amber-300">[ ${basePower} ]</strong> <br><br>
-                <span class="text-amber-400 font-medium">📝 ผลการวิเคราะห์เบื้องต้น:</span> โครงสร้างดวงชะตานี้มีจุดเด่นที่น่าสนใจ ตัวเลขดาวและฐานกำลังกำลังคำนวณเชื่อมต่อกับระบบ <i>(ในเฟสถัดไป ระบบจะดึงคำทำนายอย่างละเอียดที่แมตช์ตามภพและดวงจรจากฐานข้อมูล Supabase มาแสดงผลตรงนี้โดยอัตโนมัติ)</i>
-            `;
+            document.getElementById('predictionBox').innerHTML = `🔮 กำลังดึงคำทำนายจากฐานข้อมูลดวงดาว...`;
+
+            try {
+                let { data: houseData } = await supabase
+                    .from('house_predictions')
+                    .select('prediction_text')
+                    .eq('house_name', 'อัตตะ')
+                    .eq('star_number', mainStar)
+                    .single();
+
+                let { data: baseData } = await supabase
+                    .from('base_predictions')
+                    .select('prediction_text')
+                    .eq('base_number', basePower)
+                    .single();
+
+                let houseResult = houseData ? houseData.prediction_text : "ยังไม่มีข้อมูลคำทำนายของดาวดวงนี้ในภพหมวดนี้";
+                let baseResult = baseData ? baseData.prediction_text : "ฐานกำลังนี้ยังไม่ได้กรอกข้อมูลคำทำนายลงระบบฐานข้อมูล";
+
+                document.getElementById('predictionBox').innerHTML = `
+                    🎯 <strong class="text-amber-400">พื้นดวงชะตา (ภพ อัตตะ):</strong><br>
+                    ${houseResult}<br><br>
+                    ⚡ <strong class="text-amber-400">อิทธิพลเบื้องหลัง (ฐานกำลังรองรับ):</strong><br>
+                    ${baseResult}
+                `;
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('predictionBox').innerHTML = `❌ เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล Supabase`;
+            }
         }
     </script>
 </body>
