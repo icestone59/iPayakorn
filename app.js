@@ -137,7 +137,6 @@ async function calculateHoroscope() {
             </tr>
         `;
 
-        // สั่งรันคำนวณเริ่มต้นที่ช่องแรก อัตตะ
         selectCell('house', 'อัตตะ', row1[0], 0);
 
     } catch (err) {
@@ -155,34 +154,30 @@ function selectCell(type, name, number, colIndex) {
 }
 
 // ==========================================
-// 🎨 4. ระบบสาดแสง Highlight ขาวจางตามหลักโหรแถว 3
+// 🎨 4. ระบบสาดแสง Highlight ขาวจางใต้เลขฐาน 3 ตรงๆ (เป๊ะตามสั่ง!)
 // ==========================================
 function handleHighlight(type, number, colIndex) {
-    // 🧽 ล้างสถานะไฮไลต์และสีตัวอักษรเก่าออกทั้งหมดก่อน
     document.querySelectorAll('.fortune-cell').forEach(el => {
         el.classList.remove('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20', 'bg-white/20', 'border-white/50');
     });
     document.querySelectorAll('.base-label').forEach(el => el.classList.remove('text-white/80'));
     document.querySelectorAll('.base-num').forEach(el => {
         el.classList.remove('text-white');
-        el.classList.add('text-amber-300'); // คืนค่าสีทองปกติให้ฐานกำลัง
+        el.classList.add('text-amber-300'); 
     });
 
     if (type === 'house') {
-        // 1. สาดสีขาวจางเน้นรอบดาวทุกตัวที่เลขดวงตรงกัน (แถว 1-3)
         document.querySelectorAll(`.star-cell[data-star="${number}"]`).forEach(el => {
             el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
 
-        // 2. 🔮 [สูตรลับโหร] วิ่งไปสแกนหาว่า เลขดวงนี้ตกอยู่ที่ไหนใน "แถวที่ 3 (data-row=3)"
+        // 🔮 สแกนหาตัวเลขเดียวกันที่ตกในแถวที่ 3 (แถวปี) แล้วสาดแสงขาวจางใส่ฐานกำลังด้านล่างมันทันที!
         const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
         if (row3Match) {
             const targetCol = row3Match.getAttribute('data-col');
             const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
             if (baseCell) {
-                // ถมพื้นหลังขาวจางหรูหรา ไม่แย่งซีน
                 baseCell.classList.add('bg-white/20', 'border-white/50');
-                // เปลี่ยนสีตัวหนังสือข้างในให้อ่านง่ายคมชัดขึ้น
                 baseCell.querySelector('.base-label').classList.add('text-white/80');
                 const baseNumEl = baseCell.querySelector('.base-num');
                 baseNumEl.classList.remove('text-amber-300');
@@ -190,7 +185,6 @@ function handleHighlight(type, number, colIndex) {
             }
         }
     } else {
-        // กรณีผู้ใช้คลิกเลือกที่ฐานกำลัง (แถว 4) โดยตรง
         const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
         if (baseCell) {
             baseCell.classList.add('bg-white/20', 'border-white/50');
@@ -199,7 +193,6 @@ function handleHighlight(type, number, colIndex) {
             baseNumEl.classList.remove('text-amber-300');
             baseNumEl.classList.add('text-white');
         }
-        // ไฮไลต์ดาว 3 ดวงข้างบนเฉพาะในคอลัมน์เดียวกัน
         document.querySelectorAll(`.star-cell[data-col="${colIndex}"]`).forEach(el => {
             el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
@@ -207,50 +200,45 @@ function handleHighlight(type, number, colIndex) {
 }
 
 // ==========================================
-// 📡 5. ฟังก์ชันยิงไปเรียก ChatGPT AI แปลดวงชะตา (แก้ใหม่)
+// 📡 5. ฟังก์ชันดึงคำทำนายจากฐานข้อมูลดั้งเดิม (เสถียร 100% ไม่พึ่งพา AI)
 // ==========================================
 async function loadPrediction(type, name, number) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
-    titleBox.innerText = `🔮 AI หมอดูกำลังอ่านคัมภีร์เรื่อง: ${name} (เลข ${number})...`;
-    textBox.innerHTML = `<span class="text-amber-400 animate-pulse">🔮 กำลังส่งดวงชะตาให้ ChatGPT วิเคราะห์แบบ Real-time...</span>`;
+    titleBox.innerText = `⏳ กำลังอ่านคัมภีร์: ${name} (เลข ${number})...`;
     
-    // หาค่าเลขฐานที่ 4 มาประกอบคำทำนายเพื่อให้ AI ทายแม่นขึ้น
-    let baseNumber = "ไม่ระบุ";
-    const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
-    if (row3Match) {
-        const targetCol = row3Match.getAttribute('data-col');
-        const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
-        if (baseCell) {
-            baseNumber = baseCell.querySelector('.base-num').innerText;
-        }
-    }
-
     try {
-        // ยิงท่อส่งข้อมูลไปที่ห้องลับหลังบ้านที่เราสร้างไว้
-        const response = await fetch('/api/predict', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                houseName: type === 'house' ? name : 'ฐานกำลัง',
-                starNumber: number,
-                baseNumber: baseNumber
-            })
-        });
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        let resultText = "";
 
-        const data = await response.json();
-
-        if (response.ok) {
-            titleBox.innerHTML = `🔮 AI พยากรณ์เจาะลึก: ภพ ${name} (ดาวเลข ${number})`;
-            textBox.innerHTML = data.prediction;
+        if (type === 'house') {
+            let { data, error } = await supabaseClient
+                .from('house_predictions')
+                .select('prediction_text')
+                .eq('house_name', name)
+                .eq('star_number', number)
+                .maybeSingle();
+            
+            if (error) throw error;
+            resultText = data ? data.prediction_text : `📝 [ภพ ${name} ตกเลข ${number}] ยังไม่มีข้อมูลคำทำนายในระบบ (คุณสามารถเพิ่มคำทำนายในตาราง house_predictions บน Supabase ได้เลยครับ)`;
         } else {
-            throw new Error(data.error || 'เกิดข้อผิดพลาดบางอย่าง');
+            let { data, error } = await supabaseClient
+                .from('base_predictions')
+                .select('prediction_text')
+                .eq('base_number', number)
+                .maybeSingle();
+            
+            if (error) throw error;
+            resultText = data ? data.prediction_text : `📝 [ฐานกำลัง ${number}] ยังไม่มีข้อมูลคำทำนายในระบบ (คุณสามารถเพิ่มคำทำนายในตาราง base_predictions บน Supabase ได้เลยครับ)`;
         }
+
+        titleBox.innerHTML = `🔮 ผลวิเคราะห์ดวงชะตา: ภพ ${name} (ดาวเลข ${number})`;
+        textBox.innerHTML = `<div class="leading-relaxed text-gray-200 text-sm md:text-base">${resultText}</div>`;
 
     } catch (err) {
-        console.error("AI Fetch Error:", err);
-        titleBox.innerHTML = `❌ ระบบ AI ขัดข้องชั่วคราว`;
-        textBox.innerHTML = `<span class="text-red-400">Error: ${err.message}</span>`;
+        console.error("Database Fetch Error:", err);
+        titleBox.innerHTML = `❌ เกิดข้อผิดพลาดในการดึงข้อมูล`;
+        textBox.innerHTML = `<span class="text-red-400">Error: ${err.message || err}</span>`;
     }
 }
