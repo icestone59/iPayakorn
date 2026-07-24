@@ -5,7 +5,7 @@ const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิ�
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
 const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
 
-// 🎯 กำหนดค่าคู่กำลังดาวมาตรฐานอย่างเคร่งครัด (เลข 11, 13, 14 ฯลฯ จะไม่ระบุในนี้เด็ดขาด)
+// ตัวแปรจับคู่กำลังดาวแท้
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
@@ -193,14 +193,14 @@ function handleHighlight(type, number, colIndex) {
 }
 
 // ==========================================
-// 📡 5. 🔮 ฟังก์ชันถักทอแบบ Strict ป้องกัน 11 โดนเข้าใจผิดว่าเป็นดาว 1
+// 📡 5. 🔮 ฟังก์ชันถักทอแบบ One-Way Chain (ตัดระบบวนลูปย้อนศรอัตโนมัติ)
 // ==========================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
     if (!titleBox || !textBox) return;
-    titleBox.innerText = `⏳ กำลังคำนวณโยงใยคู่กำลังดาวสะท้อนสองทาง...`;
+    titleBox.innerText = `⏳ กำลังร้อยเรียงคำทำนายชะตาชีวิต...`;
     
     let targetStar = number;
     if (type === 'base') {
@@ -211,7 +211,7 @@ async function loadPrediction(type, name, number, colIndex) {
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
-        // --- 🔵 1. พิกัดของสายดาวหลักที่คลิก ---
+        // --- 🔵 1. ค้นหาข้อมูลและพิกัดของสายดาวที่เราคลิก ---
         const cellR1 = document.querySelector(`.star-cell[data-row="1"][data-star="${targetStar}"]`);
         const cellR2 = document.querySelector(`.star-cell[data-row="2"][data-star="${targetStar}"]`);
         const cellR3 = document.querySelector(`.star-cell[data-row="3"][data-star="${targetStar}"]`);
@@ -226,34 +226,12 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
-        // --- 🔴 2. 🪄 [SUPER FIXED] ตรรกะตรวจเช็กคู่สัมพันธ์สะท้อนแบบ Strict 100% ---
+        // --- 🔴 2. 🎯 [FIXED] ระบบ One-Way Chain เดินหน้าอย่างเดียว ไม่มีย้อนศร ---
+        // เช็กเฉพาะทางตรง: ดูว่าฐานกำลังดิ่งของดาวนี้ (targetBaseNumber) ชี้ไปหากำลังแท้ของดาว 1-7 ตัวไหนไหม
+        // ถ้าฐานเป็น 11, 13, 14 ฯลฯ ค่า mirroredStar จะหลุดเป็น undefined ทันที และไม่มีลูปสแกนย้อนกลับมาเปิดช่องโหว่แล้วครับ!
         let mirroredStar = undefined;
-        
-        // ตรวจเช็กทางตรง: ฐานกำลังดิ่งของดาวหลัก เป็นกำลังแท้ของดาว 1-7 ดวงไหนไหม?
-        // จิ้มหาจาก Map ตรงๆ (ถ้าเป็นเลข 11, 13, 14 ผลลัพธ์จะได้ undefined ทันที ไม่มีการปนเปื้อน)
         if (targetBaseNumber && powerToStar[targetBaseNumber] !== undefined) {
             mirroredStar = powerToStar[targetBaseNumber];
-        }
-        
-        // ตรวจเช็กทางกลับ: ค้นหาว่าในผังดวง มีดาวดวงอื่นดวงไหนที่ฐานกำลังของมันเป็น "กำลังแท้" ของดาวปัจจุบันที่เราคลิกอยู่
-        if (!mirroredStar) {
-            const currentStarPower = standardPowers[targetStar]; // เช่น กด 4 กำลังแท้คือ 17
-            
-            // บังคับสแกนต่อเมื่อดาวที่เรากดมีกำลังแท้ที่ระบุไว้เท่านั้น (ดาว 4 มีกำลัง 17 = เข้าเงื่อนไข)
-            if (currentStarPower) {
-                const allBaseCells = document.querySelectorAll('.base-cell');
-                allBaseCells.forEach(cell => {
-                    const baseNum = Number(cell.querySelector('.base-num').innerText);
-                    // สแกนเจอช่องที่ฐานกำลังเท่ากับ 17 พอดี (ซึ่งคือคอลัมน์แรกสุดในรูป)
-                    if (baseNum === currentStarPower) {
-                        const col = cell.getAttribute('data-col');
-                        const row3Cell = document.querySelector(`.star-cell[data-row="3"][data-col="${col}"]`);
-                        if (row3Cell) {
-                            mirroredStar = Number(row3Cell.getAttribute('data-star')); // จะได้ดาว 6 กลับมาร้อยร่วมอย่างเที่ยงตรง
-                        }
-                    }
-                });
-            }
         }
 
         let textMirroredSummary = "";
@@ -264,7 +242,7 @@ async function loadPrediction(type, name, number, colIndex) {
             targetBaseNumber ? supabaseClient.from('base_predictions').select('prediction_text').eq('base_number', targetBaseNumber).maybeSingle() : Promise.resolve({ data: null })
         ];
 
-        // คุ้มครองสิทธิ์ดึงสายดาวข้ามฟาก เฉพาะเมื่อเจอคู่สะท้อนที่เป็นดาวดวงอื่นจริง ๆ
+        // จะดึงดาวข้ามสายมาอ่านร่วม เฉพาะเมื่อฐานกำลังชี้ตรงตัวไปหาดาวตัวอื่น (One-Way ไปข้างหน้า) เท่านั้น
         if (mirroredStar && mirroredStar !== targetStar) {
             const cellM1 = document.querySelector(`.star-cell[data-row="1"][data-star="${mirroredStar}"]`);
             const cellM2 = document.querySelector(`.star-cell[data-row="2"][data-star="${mirroredStar}"]`);
@@ -317,7 +295,7 @@ async function loadPrediction(type, name, number, colIndex) {
                 
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8 mt-4 pt-4 border-t border-white/5">
                     นอกจากนี้ วาสนาความสำเร็จและความมั่นคงในสายสัมพันธ์ดวงนี้ ยังได้รับการโอบอุ้ม แบกรับ และหนุนนำด้วยอิทธิพลแรงกล้าจากพลังของ<strong class="text-emerald-400 font-medium">ฐานกำลังเลข ${targetBaseNumber || '?' }</strong> ซึ่งคอยส่งผลส่งเสริมอยู่ว่า${textBase} 
-                    ${textMirroredSummary} ถือเป็นเกณฑ์ผังดวงชะตาขั้นสูงที่มีกระแสโยงใยคู่กำลังดาวสะท้อนค้ำจุนกันสองทางได้อย่างสมบูรณ์แบบเพื่อความเจริญรุ่งเรืองครับ
+                    ${textMirroredSummary} ถือเป็นเกณฑ์ผังดวงชะตาขั้นสูงที่มีกระแสโยงใยคู่กำลังดาวสะท้อนค้ำจุนกันได้อย่างสมบูรณ์แบบเพื่อความเจริญรุ่งเรืองครับ
                 </p>
             </div>
         `;
