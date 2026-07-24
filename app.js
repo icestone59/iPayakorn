@@ -1,19 +1,24 @@
 // ==========================================
-// 🪄 1. ระบบ Auto-Slash เติมเครื่องหมาย / อัตโนมัติ
+// 🪄 1. ระบบ Auto-Slash (รอให้หน้าจอวาดเสร็จก่อนค่อยทำงาน)
 // ==========================================
-document.getElementById('solarDate').addEventListener('input', function (e) {
-    let value = e.target.value.replace(/\D/g, ''); 
-    let formatted = '';
-    if (value.length > 0) {
-        formatted = value.slice(0, 2);
-        if (value.length > 2) {
-            formatted += '/' + value.slice(2, 4);
-            if (value.length > 4) {
-                formatted += '/' + value.slice(4, 8);
+document.addEventListener('DOMContentLoaded', () => {
+    const solarDateInput = document.getElementById('solarDate');
+    if (solarDateInput) {
+        solarDateInput.addEventListener('input', function (e) {
+            let value = e.target.value.replace(/\D/g, ''); 
+            let formatted = '';
+            if (value.length > 0) {
+                formatted = value.slice(0, 2);
+                if (value.length > 2) {
+                    formatted += '/' + value.slice(2, 4);
+                    if (value.length > 4) {
+                        formatted += '/' + value.slice(4, 8);
+                    }
+                }
             }
-        }
+            e.target.value = formatted;
+        });
     }
-    e.target.value = formatted;
 });
 
 // ==========================================
@@ -134,12 +139,11 @@ async function calculateHoroscope() {
             </tr>
         `;
 
-        // โหลดคำทำนายภพเริ่มต้น (อัตตะ)
         loadPrediction('house', 'อัตตะ', row1[0]);
 
     } catch (err) {
         console.error(err);
-        alert(`🚨 [ERROR] ไม่สามารถดึงข้อมูลผังดวงดาวได้`);
+        alert(`🚨 [ERROR] ไม่สามารถคำนวณผังดวงดาวได้`);
     }
 }
 
