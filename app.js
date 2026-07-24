@@ -198,7 +198,7 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
-        // หนึ่งทิศทาง (One-Way Chain) 11 คือ 11 ไม่ชี้มั่ว
+        // หนึ่งทิศทาง (One-Way) 11 คือ 11 เป๊ะๆ
         let mirroredStar = undefined;
         if (targetBaseNumber && powerToStar[targetBaseNumber] !== undefined) {
             mirroredStar = powerToStar[targetBaseNumber];
@@ -291,7 +291,7 @@ function handleDateInput(e) {
     e.target.value = formatted;
 }
 
-// ผูกฟังก์ชัน Auto-Slash
+// ผูกระบบ Auto-Slash ของวันที่
 const solarDateInput = document.getElementById('solarDate');
 if (solarDateInput) {
     solarDateInput.addEventListener('input', handleDateInput);
