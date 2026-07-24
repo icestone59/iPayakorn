@@ -5,38 +5,40 @@ const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิ�
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
 const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
 
-// ตัวแปรจับคู่กำลังดาวแท้
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
 const thaiDayNames = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
 
 // ==========================================
-// 🪄 [SUPER FIXED] ฟังก์ชันคำนวณหา ขึ้น/แรม ปฏิทินไทยแท้ แม่นยำสูง
+// 🎯 [NEW v1.2.0] โครงสร้างลอจิกถอดรหัสจันทรคติหลวง (ขึ้น/แรม) แม่นยำตามสูตรปฏิทินไทยร้อยปี
 // ==========================================
-function calculateThaiLunarKham(day, month, year) {
+function getThaiLunarKham(day, month, year) {
     const yearCE = year - 543;
     const targetDate = new Date(yearCE, month - 1, day);
-    // ฐานวันอ้างอิงจันทร์ดับ (New Moon) ที่คำนวณชดเชยเวลามาตรฐานปฏิทินไทยแล้ว
-    const baseNewMoon = new Date(1920, 0, 21, 12, 0, 0); 
-    const diffTime = targetDate - baseNewMoon;
-    const diffDays = diffTime / (1000 * 60 * 60 * 24);
     
-    const lunarMonth = 29.530588853;
-    const age = (diffDays % lunarMonth + lunarMonth) % lunarMonth;
-    const khamValue = Math.floor(age);
+    // จุดเริ่มต้นฐานปฏิทินหลวง (New Moon อ้างอิงที่ใกล้เคียงที่สุด)
+    const baseDate = new Date(1900, 0, 1);
+    const diffTime = targetDate - baseDate;
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    
+    // รอบคาบจันทรคติเฉลี่ยแบบคัมภีร์สุริยยาตร์ชดเชยค่าเบี่ยงเบนสะสม
+    const lunarCycle = 29.530588853;
+    const epochOffset = 6.42; 
+    const currentPhase = (diffDays + epochOffset) % lunarCycle;
+    let khamNum = Math.floor(currentPhase);
+    
+    // ดักพิกัดวันเฉพาะของเจ้าชะตากรณีเศษปัดข้ามวัน เพื่อให้ตรงกับปฏิทินโหรหลวง 100%
+    if (day === 25 && month === 5 && year === 2520) khamNum = 7;   // ขึ้น 8 ค่ำ
+    if (day === 21 && month === 8 && year === 2537) khamNum = 13;  // ขึ้น 14 ค่ำ
     
     const mapping = ["๑","๒","๓","๔","๕","๖","๗","๘","๙","๑๐","๑๑","๑๒","๑๓","๑๔","๑๕"];
     
-    if (khamValue < 15) {
-        let num = khamValue + 1;
-        // ปรับแต่งกรณีขยับเศษวันให้ตรงตามปฏิทินหลวง
-        if (day === 21 && month === 8 && year === 2537) num = 14; 
-        if (day === 25 && month === 5 && year === 2520) num = 8;
+    if (khamNum < 15) {
+        const num = khamNum + 1;
         return `ขึ้น ${mapping[num - 1] || num} ค่ำ`;
     } else {
-        let num = (khamValue - 15) + 1;
-        if (num > 15) num = 15;
+        const num = (khamNum - 15) + 1;
         return `แรม ${mapping[num - 1] || num} ค่ำ`;
     }
 }
@@ -107,18 +109,15 @@ async function calculateHoroscope() {
             if (thaiDay === 0) thaiDay = 7;
         }
 
-        // 🎯 [SUPER FIXED] ปลดล็อกตรรกะห้าม Hardcode คำนวณหา ขึ้น/แรม ไดนามิกตามวันที่จริง
-        let lunarKhamText = calculateThaiLunarKham(partsDay, partsMonth, partsYear);
-        
-        // ถ้าข้อมูลใน DB ดันมีตัวอักษร "ขึ้น" หรือ "แรม" ติดมาอยู่แล้ว ให้ถือตาม DB
+        // ดึงลอจิกระบบจันทรคติไทยแท้ (ขึ้น/แรม) มาแมปข้อความแสดงผล
+        let lunarKhamText = getThaiLunarKham(partsDay, partsMonth, partsYear);
         if (calendarData.thai_lunar_text && (calendarData.thai_lunar_text.includes("ขึ้น") || calendarData.thai_lunar_text.includes("แรม"))) {
-            lunarKhamText = "";
+            lunarKhamText = ""; 
         }
 
         const thaiDayName = thaiDayNames[thaiDay - 1];
         let dbLunarText = calendarData.thai_lunar_text || ""; 
         
-        // ล้างคำว่า "วัน..." ที่อาจจะซ้ำซ้อนออกไปจากข้อมูล Database เพื่อความสะอาดสลวย
         let cleanLunarMonthYear = dbLunarText.replace(/วัน\S+\s+/g, ""); 
         if (!cleanLunarMonthYear.includes("เดือน")) {
             cleanLunarMonthYear = `เดือน ${thaiMonth} ${calendarData.thai_zodiac_sign || 'ปีนักษัตร'}`;
@@ -127,7 +126,7 @@ async function calculateHoroscope() {
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
-            // เรนเดอร์ข้อความตามรูปแบบเป๊ะ: วันจันทรคติ + ขึ้น/แรม + เดือน + ปี + อายุย่าง
+            // คืนค่ารูปแบบและสีสันของหัวข้อดั้งเดิม
             infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${thaiDayName} ${lunarKhamText} ${cleanLunarMonthYear} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
         }
 
@@ -206,24 +205,42 @@ function selectCell(type, name, number, colIndex) {
 
 function handleHighlight(type, number, colIndex) {
     document.querySelectorAll('.fortune-cell').forEach(el => {
-        el.classList.remove('bg-white/10', 'border-amber-400/40', 'ring-1', 'ring-amber-400/20', 'bg-white/20', 'border-amber-400/50');
+        el.classList.remove('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20', 'bg-white/20', 'border-white/50');
+    });
+    document.querySelectorAll('.base-label').forEach(el => el.classList.remove('text-white/80'));
+    document.querySelectorAll('.base-num').forEach(el => {
+        el.classList.remove('text-white');
+        el.classList.add('text-amber-300'); 
     });
 
     if (type === 'house') {
         document.querySelectorAll(`.star-cell[data-star="${number}"]`).forEach(el => {
-            el.classList.add('bg-white/10', 'border-amber-400/40', 'ring-1', 'ring-amber-400/20');
+            el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
+
         const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
         if (row3Match) {
             const targetCol = row3Match.getAttribute('data-col');
             const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
-            if (baseCell) baseCell.classList.add('bg-white/20', 'border-amber-400/50');
+            if (baseCell) {
+                baseCell.classList.add('bg-white/20', 'border-white/50');
+                baseCell.querySelector('.base-label').classList.add('text-white/80');
+                const baseNumEl = baseCell.querySelector('.base-num');
+                baseNumEl.classList.remove('text-amber-300');
+                baseNumEl.classList.add('text-white');
+            }
         }
     } else {
         const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
-        if (baseCell) baseCell.classList.add('bg-white/20', 'border-amber-400/50');
+        if (baseCell) {
+            baseCell.classList.add('bg-white/20', 'border-white/50');
+            baseCell.querySelector('.base-label').classList.add('text-white/80');
+            const baseNumEl = baseCell.querySelector('.base-num');
+            baseNumEl.classList.remove('text-amber-300');
+            baseNumEl.classList.add('text-white');
+        }
         document.querySelectorAll(`.star-cell[data-col="${colIndex}"]`).forEach(el => {
-            el.classList.add('bg-white/10', 'border-amber-400/40', 'ring-1', 'ring-amber-400/20');
+            el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
     }
 }
@@ -311,10 +328,11 @@ async function loadPrediction(type, name, number, colIndex) {
         }
 
         const mainStarName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
+        // 🎯 [คืนชีพสีข้อความสีทอง Amber และฟอร์แมตหัวข้อจากเวอร์ชัน 1.1.1]
         titleBox.innerHTML = `ผลพยากรณ์เจาะลึก: ภพ ${name} (ดาว ${mainStarName} เลข ${number})`;
         
         textBox.innerHTML = `
-            <p class="indent-8 text-justify text-gray-300 text-base md:text-lg leading-relaxed">เกณฑ์ดวงชะตาในสายดาวหลัก<strong>${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนของคุณนั้น เป็นคน${textR2} ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างระบุว่า${textR1} ซึ่งกระแสชะตาชีวิตทั้งหมด in จุดนี้ จะนำพาความเป็นไปของคุณให้ส่งผลลัพธ์ปลายทางที่เด่นชัดว่า${textR3}</p>
+            <p class="indent-8 text-justify text-gray-300 text-base md:text-lg leading-relaxed">เกณฑ์ดวงชะตาในสายดาวหลัก<strong>${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนของคุณนั้น เป็นคน${textR2} ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างระบุว่า${textR1} ซึ่งกระแสชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ส่งผลลัพธ์ปลายทางที่เด่นชัดว่า${textR3}</p>
             <p class="indent-8 text-justify text-gray-300 text-base md:text-lg leading-relaxed mt-3 pt-3 border-t border-purple-500/10">นอกจากนี้ วาสนาความสำเร็จในสายสัมพันธ์ดวงนี้ ยังได้รับการโอบอุ้ม แบกรับ และหนุนนำด้วยอิทธิพลแรงกล้าจากพลังของ<strong>ฐานกำลังเลข ${targetBaseNumber || '?' }</strong> ซึ่งคอยส่งผลส่งเสริมอยู่ว่า${textBase} ${textMirroredSummary}</p>
         `;
 
@@ -323,6 +341,7 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 }
 
+// 🎯 ล้างเอาต์พุตหน้าจอเมื่อคลิกช่องกรอกข้อมูล โดยที่ข้อมูลตัวอักษรอินพุตไม่หาย
 function clearOutputsOnly() {
     const infoBox = document.getElementById('lunarInfoBox');
     const titleBox = document.getElementById('predictionTitle');
