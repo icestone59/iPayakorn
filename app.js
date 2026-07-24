@@ -5,7 +5,6 @@ const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิ�
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
 const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
 
-// ตัวแปรจับคู่กำลังดาวแท้
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
@@ -65,7 +64,6 @@ async function calculateHoroscope() {
         const currentYearTH = 2569;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-        // ดึงค่าจันทรคติไทยแท้จาก Database แสดงผลคู่กับอายุย่างตรง ๆ
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
@@ -100,35 +98,103 @@ async function calculateHoroscope() {
             row4.push(row1[i] + row2[i] + row3[i]);
         }
 
+        // 🎯 [NEW v1.5.0] ตรรกะคำนวณหาพิกัด วัยจรปัจจุบัน แถว/คอลัมน์ ตามหลักเสวยอายุแนวดิ่ง
+        let targetAge = currentAgeYang;
+        let totalCycleMax = 0;
+        
+        // หาค่าลิมิตอายุรวมของผังนี้ก่อนเพื่อกันกรณีงูกินหางเกินรอบ (ปกติรวมจะได้ประมาณ 80-90 ปี)
+        for(let i=0; i<7; i++) {
+            totalCycleMax += (row1[i] + row2[i] + row3[i]);
+        }
+        
+        // ถ้าอายุย่างมากกว่าลูปสูงสุด ให้หักเศษส่วนเกินออกเพื่อเริ่มลูปคอลัมน์ 1 ใหม่
+        targetAge = ((targetAge - 1) % totalCycleMax) + 1;
+
+        let accumulatedAge = 0;
+        let activeColIndex = 0;
+        let activeRowIndex = 0; // 1=แถววัน, 2=แถวเดือน, 3=แถวปี
+
+        // วนลูปสแกนแนวดิ่งทีละคอลัมน์ (ซ้ายไปขวา) เพื่อหาจุดตกของอายุย่าง
+        for (let col = 0; col < 7; col++) {
+            let valR1 = row1[col];
+            let valR2 = row2[col];
+            let valR3 = row3[col];
+
+            // ตรวจสอบช่องแถว 1
+            if (targetAge > accumulatedAge && targetAge <= (accumulatedAge + valR1)) {
+                activeColIndex = col; activeRowIndex = 1; break;
+            }
+            accumulatedAge += valR1;
+
+            // ตรวจสอบช่องแถว 2
+            if (targetAge > accumulatedAge && targetAge <= (accumulatedAge + valR2)) {
+                activeColIndex = col; activeRowIndex = 2; break;
+            }
+            accumulatedAge += valR2;
+
+            // ตรวจสอบช่องแถว 3
+            if (targetAge > accumulatedAge && targetAge <= (accumulatedAge + valR3)) {
+                activeColIndex = col; activeRowIndex = 3; break;
+            }
+            accumulatedAge += valR3;
+        }
+
         const tableBody = document.getElementById('fortuneTable');
         if (tableBody) {
             tableBody.innerHTML = `
                 <tr class="transition">
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
-                    ${row1.map((n, i) => `
-                        <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
+                    ${row1.map((n, i) => {
+                        const isAgeMatch = (activeColIndex === i && activeRowIndex === 1);
+                        const isColMatch = (activeColIndex === i);
+                        return `
+                        <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" 
+                            class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${isAgeMatch ? 'bg-indigo-950/60 ring-2 ring-indigo-500/50' : ''}">
+                            <div class="absolute top-1.5 right-1.5 flex gap-1 items-center text-[10px] select-none">
+                                ${isAgeMatch ? '<span class="text-indigo-400 drop-shadow-md">🎯</span>' : ''}
+                                ${isColMatch ? '<span class="text-amber-400/80 font-bold">➡️</span>' : ''}
+                            </div>
                             <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row1Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
-                    `).join('')}
+                        `;
+                    }).join('')}
                 </tr>
                 <tr class="transition">
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
-                    ${row2.map((n, i) => `
-                        <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
+                    ${row2.map((n, i) => {
+                        const isAgeMatch = (activeColIndex === i && activeRowIndex === 2);
+                        const isColMatch = (activeColIndex === i);
+                        return `
+                        <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" 
+                            class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${isAgeMatch ? 'bg-indigo-950/60 ring-2 ring-indigo-500/50' : ''}">
+                            <div class="absolute top-1.5 right-1.5 flex gap-1 items-center text-[10px] select-none">
+                                ${isAgeMatch ? '<span class="text-indigo-400 drop-shadow-md">🎯</span>' : ''}
+                                ${isColMatch ? '<span class="text-amber-400/80 font-bold">➡️</span>' : ''}
+                            </div>
                             <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row2Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
-                    `).join('')}
+                        `;
+                    }).join('')}
                 </tr>
                 <tr class="transition">
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
-                    ${row3.map((n, i) => `
-                        <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
+                    ${row3.map((n, i) => {
+                        const isAgeMatch = (activeColIndex === i && activeRowIndex === 3);
+                        const isColMatch = (activeColIndex === i);
+                        return `
+                        <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" 
+                            class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${isAgeMatch ? 'bg-indigo-950/60 ring-2 ring-indigo-500/50' : ''}">
+                            <div class="absolute top-1.5 right-1.5 flex gap-1 items-center text-[10px] select-none">
+                                ${isAgeMatch ? '<span class="text-indigo-400 drop-shadow-md">🎯</span>' : ''}
+                                ${isColMatch ? '<span class="text-amber-400/80 font-bold">➡️</span>' : ''}
+                            </div>
                             <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row3Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
-                    `).join('')}
+                        `;
+                    }).join('')}
                 </tr>
                 <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
                     <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
@@ -142,7 +208,10 @@ async function calculateHoroscope() {
             `;
         }
 
-        selectCell('house', 'อัตตะ', row1[0], 0);
+        // คืนค่าตั้งต้นให้ชี้ผลพยากรณ์ไปที่ห้องที่อายุตกจรปีนี้โดยตรง
+        const activeHouseName = activeRowIndex === 1 ? row1Houses[activeColIndex] : (activeRowIndex === 2 ? row2Houses[activeColIndex] : row3Houses[activeColIndex]);
+        const activeStarNum = activeRowIndex === 1 ? row1[activeColIndex] : (activeRowIndex === 2 ? row2[activeColIndex] : row3[activeColIndex]);
+        selectCell('house', activeHouseName, activeStarNum, activeColIndex);
 
     } catch (err) {
         console.error(err);
@@ -156,6 +225,7 @@ function selectCell(type, name, number, colIndex) {
 }
 
 function handleHighlight(type, number, colIndex) {
+    // ล้างเฉพาะไฮไลต์กรอกพื้นหลังจากการกดอ่านคำทำนายเดิม แต่คงคลาสพิเศษของวัยจรปีปัจจุบันไว้
     document.querySelectorAll('.fortune-cell').forEach(el => {
         el.classList.remove('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20', 'bg-white/20', 'border-white/50');
     });
@@ -280,7 +350,6 @@ async function loadPrediction(type, name, number, colIndex) {
         }
 
         const mainStarName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
-        // สีทอง Amber ดั้งเดิม สวยงาม มั่นคง
         titleBox.innerHTML = `ผลพยากรณ์เจาะลึก: ภพ ${name} (ดาว ${mainStarName} เลข ${number})`;
         
         textBox.innerHTML = `
