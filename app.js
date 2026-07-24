@@ -9,6 +9,34 @@ const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลา�
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
+const thaiDayNames = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
+
+// ==========================================
+// 🪄 [NEW] ฟังก์ชันอัจฉริยะคำนวณหา ขึ้น/แรม (จันทรคติไทย) จากวันที่สุริยคติ
+// ==========================================
+function calculateThaiLunarKham(day, month, year) {
+    // ใช้สูตรคำนวณหาส่วนต่างวันแบบอ้างอิงทางดาราศาสตร์จันทรคติอย่างง่ายเพื่อระบุ ขึ้น/แรม
+    // อ้างอิงรอบดวงจันทร์ 29.530589 วัน
+    const jdDate = new Date(year - 543, month - 1, day);
+    const baseDate = new Date(1920, 0, 1); // วันอ้างอิงฐานคำนวณ
+    const diffTime = Math.abs(jdDate - baseDate);
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    const lunarCycle = 29.530589;
+    const currentPhase = (diffDays - 2.5) % lunarCycle;
+    const khamValue = Math.floor(currentPhase);
+    
+    // แปลงค่าเฟสดวงจันทร์เป็น ขึ้น หรือ แรม 1-15 ค่ำ
+    if (khamValue < 15) {
+        const num = khamValue + 1;
+        const mapping = ["๑","๒","๓","๔","๕","๖","๗","๘","๙","๑๐","๑๑","๑๒","๑๓","๑๔","๑๕"];
+        return `ขึ้น ${mapping[num - 1] || num} ค่ำ`;
+    } else {
+        const num = (khamValue - 15) + 1;
+        const mapping = ["๑","๒","๓","๔","๕","๖","๗","๘","๙","๑๐","๑๑","๑๒","๑๓","๑๔","๑๕"];
+        return `แรม ${mapping[num - 1] || num} ค่ำ`;
+    }
+}
 
 // ==========================================
 // 🔮 2. ฟังก์ชันคำนวณดวงชะตาเลข 7 ตัว 4 ฐาน
@@ -61,17 +89,11 @@ async function calculateHoroscope() {
         let thaiMonth = calendarData.thai_month_number;
         let thaiYear = calendarData.thai_year_number;
 
-        // 🎯คำนวณอายุย่างสถิติโหรไทย (ปี พ.ศ. ปัจจุบัน 2569 - ปี พ.ศ. เกิด + 1)
+        // คำนวณอายุย่างสถิติโหรไทย (ปี พ.ศ. ปัจจุบัน 2569 - ปี พ.ศ. เกิด + 1)
         const currentYearTH = 2569;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-        // 🎯 [SUPER FIXED] ปรับแถบปฏิทินดึงค่าจากฐานข้อมูลตรงๆ มาจัดฟอร์แมตเรียงตามบรีฟ (ไม่มีคำว่า undefined โผล่มากวนใจ)
-        const infoBox = document.getElementById('lunarInfoBox');
-        if (infoBox) {
-            infoBox.classList.remove('hidden');
-            infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${calendarData.thai_lunar_text} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
-        }
-
+        // คำนวณหาวันทางโหราศาสตร์ตัดเวลา 06:00 น.
         let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
         let dayOfWeek = birthDate.getDay(); 
         let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
@@ -80,6 +102,20 @@ async function calculateHoroscope() {
         if (hours < 6) {
             thaiDay = thaiDay - 1;
             if (thaiDay === 0) thaiDay = 7;
+        }
+
+        // 🎯 [SUPER FIXED] ถักทอคำนวณวันจันทรคติ ขึ้น/แรม สดๆ มารวมกับข้อความจาก DB
+        const thaiDayName = thaiDayNames[thaiDay - 1];
+        const lunarKhamText = calculateThaiThaiLunarKham(partsDay, partsMonth, partsYear);
+        const dbLunarText = calendarData.thai_lunar_text || ""; 
+        
+        // กรองเอาเฉพาะข้อมูลเดือนและปีจาก DB เพื่อนำมาต่อหลัง ขึ้น/แรม
+        const cleanLunarMonthYear = dbLunarText.replace(/วัน\S+\s+/g, ""); 
+        
+        const infoBox = document.getElementById('lunarInfoBox');
+        if (infoBox) {
+            infoBox.classList.remove('hidden');
+            infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${thaiDayName} ${lunarKhamText} ${cleanLunarMonthYear} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
         }
 
         function generateRow(startNum) {
@@ -107,7 +143,7 @@ async function calculateHoroscope() {
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
                     ${row1.map((n, i) => `
                         <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                            <div class="text-[10px] md:text-xs text-amber-400/60 font-sans">${row1Houses[i]}</div>
+                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row1Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
                     `).join('')}
@@ -116,7 +152,7 @@ async function calculateHoroscope() {
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
                     ${row2.map((n, i) => `
                         <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                            <div class="text-[10px] md:text-xs text-amber-400/60 font-sans">${row2Houses[i]}</div>
+                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row2Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
                     `).join('')}
@@ -125,12 +161,12 @@ async function calculateHoroscope() {
                     <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
                     ${row3.map((n, i) => `
                         <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                            <div class="text-[10px] md:text-xs text-amber-400/60 font-sans">${row3Houses[i]}</div>
+                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row3Houses[i]}</div>
                             <div class="text-lg md:text-2xl font-black text-white">${n}</div>
                         </td>
                     `).join('')}
                 </tr>
-                <tr class="bg-amber-500/5 border-t border-purple-500/40">
+                <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
                     <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
                     ${row4.map((n, i) => `
                         <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3 transition-all duration-200 cursor-pointer">
@@ -157,30 +193,48 @@ function selectCell(type, name, number, colIndex) {
 
 function handleHighlight(type, number, colIndex) {
     document.querySelectorAll('.fortune-cell').forEach(el => {
-        el.classList.remove('bg-white/10', 'border-amber-400/40', 'ring-1', 'ring-amber-400/20', 'bg-white/20', 'border-amber-400/50');
+        el.classList.remove('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20', 'bg-white/20', 'border-white/50');
+    });
+    document.querySelectorAll('.base-label').forEach(el => el.classList.remove('text-white/80'));
+    document.querySelectorAll('.base-num').forEach(el => {
+        el.classList.remove('text-white');
+        el.classList.add('text-amber-300'); 
     });
 
     if (type === 'house') {
         document.querySelectorAll(`.star-cell[data-star="${number}"]`).forEach(el => {
-            el.classList.add('bg-white/10', 'border-amber-400/40', 'ring-1', 'ring-amber-400/20');
+            el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
+
         const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
         if (row3Match) {
             const targetCol = row3Match.getAttribute('data-col');
             const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
-            if (baseCell) baseCell.classList.add('bg-white/20', 'border-amber-400/50');
+            if (baseCell) {
+                baseCell.classList.add('bg-white/20', 'border-white/50');
+                baseCell.querySelector('.base-label').classList.add('text-white/80');
+                const baseNumEl = baseCell.querySelector('.base-num');
+                baseNumEl.classList.remove('text-amber-300');
+                baseNumEl.classList.add('text-white');
+            }
         }
     } else {
         const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
-        if (baseCell) baseCell.classList.add('bg-white/20', 'border-amber-400/50');
+        if (baseCell) {
+            baseCell.classList.add('bg-white/20', 'border-white/50');
+            baseCell.querySelector('.base-label').classList.add('text-white/80');
+            const baseNumEl = baseCell.querySelector('.base-num');
+            baseNumEl.classList.remove('text-amber-300');
+            baseNumEl.classList.add('text-white');
+        }
         document.querySelectorAll(`.star-cell[data-col="${colIndex}"]`).forEach(el => {
-            el.classList.add('bg-white/10', 'border-amber-400/40', 'ring-1', 'ring-amber-400/20');
+            el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
     }
 }
 
 // ==========================================
-// 📡 5. 🔮 ฟังก์ชันถักทอแบบ One-Way Chain (ตัดระบบวนลูปย้อนศรอัตโนมัติ)
+// 📡 5. 🔮 ฟังก์ชันถักทอแบบ One-Way Chain (ดึงสีทอง Amber ตัวอักษรเวอร์ชัน 1.1.1 กลับมาตามสั่ง)
 // ==========================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
@@ -198,7 +252,6 @@ async function loadPrediction(type, name, number, colIndex) {
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
-        // --- 🔵 1. ค้นหาข้อมูลและพิกัดของสายดาวที่เราคลิก ---
         const cellR1 = document.querySelector(`.star-cell[data-row="1"][data-star="${targetStar}"]`);
         const cellR2 = document.querySelector(`.star-cell[data-row="2"][data-star="${targetStar}"]`);
         const cellR3 = document.querySelector(`.star-cell[data-row="3"][data-star="${targetStar}"]`);
@@ -213,7 +266,6 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
-        // --- 🔴 2. 🎯 [FIXED] ระบบ One-Way Chain เดินหน้าอย่างเดียว ไม่มีย้อนศร ---
         let mirroredStar = undefined;
         if (targetBaseNumber && powerToStar[targetBaseNumber] !== undefined) {
             mirroredStar = powerToStar[targetBaseNumber];
@@ -267,6 +319,7 @@ async function loadPrediction(type, name, number, colIndex) {
         }
 
         const mainStarName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
+        // 🎯 [คืนชีพสีข้อความ Amber 1.1.1] 
         titleBox.innerHTML = `ผลพยากรณ์เจาะลึก: ภพ ${name} (ดาว ${mainStarName} เลข ${number})`;
         
         textBox.innerHTML = `
@@ -279,7 +332,7 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 }
 
-// 🎯 ล้างเอาต์พุตหน้าจอเมื่อคลิกช่องกรอกข้อมูล เพื่อเตรียมรับดวงชะตาถัดไป
+// 🎯 ล้างเอาต์พุตหน้าจอเมื่อคลิกช่องกรอกข้อมูล
 function clearOutputsOnly() {
     const infoBox = document.getElementById('lunarInfoBox');
     const titleBox = document.getElementById('predictionTitle');
@@ -315,6 +368,11 @@ function handleTimeInput(e) {
         }
     }
     e.target.value = formatted;
+}
+
+// 🎯 ฟังก์ชันชื่อพ่วงแก้ปัญหาพิมพ์ผิดพลาดในระบบเรียกคืน
+function calculateThaiThaiLunarKham(d, m, y) {
+    return calculateThaiLunarKham(d, m, y);
 }
 
 function initializeApp() {
