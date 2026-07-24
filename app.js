@@ -5,6 +5,11 @@ const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิ�
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
 const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
 
+// Mapping กำลังดาวมาตรฐาน เพื่อหาดาวสะท้อนเงา
+const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
+const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
+const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
+
 // ==========================================
 // 🔮 2. ฟังก์ชันคำนวณดวงชะตาเลข 7 ตัว 4 ฐาน
 // ==========================================
@@ -137,17 +142,11 @@ async function calculateHoroscope() {
     }
 }
 
-// ==========================================
-// 🎯 3. ฟังก์ชันควบคุมการคลิกช่องดวงชะตา
-// ==========================================
 function selectCell(type, name, number, colIndex) {
     handleHighlight(type, number, colIndex);
     loadPrediction(type, name, number, colIndex);
 }
 
-// ==========================================
-// 🎨 4. ระบบสาดแสง Highlight ขาวจางใต้เลขฐาน 3
-// ==========================================
 function handleHighlight(type, number, colIndex) {
     document.querySelectorAll('.fortune-cell').forEach(el => {
         el.classList.remove('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20', 'bg-white/20', 'border-white/50');
@@ -191,26 +190,25 @@ function handleHighlight(type, number, colIndex) {
 }
 
 // ==========================================
-// 📡 5. 🔮 ฟังก์ชันถักทอแบบประสานอิทธิพลกำลังดาวขั้นสูง (ร้อยเรียงยาวม้วนเดียวจบเพื่อลูกค้า)
+// 📡 5. 🔮 ฟังก์ชันถักทอ 4 ฐาน + ดึง "คู่กำลังดาวสะท้อนเงา" มาร้อยเรียงยาวรวดเดียวจบ
 // ==========================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
     if (!titleBox || !textBox) return;
-    titleBox.innerText = `⏳ กำลังร้อยเรียงคัมภีร์ดวงชะตา 4 ฐานสัมพันธ์...`;
+    titleBox.innerText = `⏳ กำลังคำนวณโยงใยคู่กำลังดาวสะท้อนเงา...`;
     
     let targetStar = number;
     if (type === 'base') {
         const row3Cell = document.querySelector(`.star-cell[data-row="3"][data-col="${colIndex}"]`);
-        if (row3Cell) {
-            targetStar = Number(row3Cell.getAttribute('data-star'));
-        }
+        if (row3Cell) targetStar = Number(row3Cell.getAttribute('data-star'));
     }
 
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
+        // --- 🔵 สายที่ 1: ค้นหาพิกัดดาวหลักดั้งเดิม ---
         const cellR1 = document.querySelector(`.star-cell[data-row="1"][data-star="${targetStar}"]`);
         const cellR2 = document.querySelector(`.star-cell[data-row="2"][data-star="${targetStar}"]`);
         const cellR3 = document.querySelector(`.star-cell[data-row="3"][data-star="${targetStar}"]`);
@@ -225,6 +223,10 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
+        // --- 🔴 สายที่ 2: 🪄 คำนวณหาดาวคู่กำลังสะท้อนเงา (Cross-Reference) ---
+        let mirroredStar = powerToStar[targetBaseNumber]; // เช่น ฐาน 17 จะได้ดาว 4
+        let textMirroredSummary = "";
+
         const fetchTasks = [
             supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', houseR1).eq('star_number', targetStar).maybeSingle(),
             supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', houseR2).eq('star_number', targetStar).maybeSingle(),
@@ -232,59 +234,62 @@ async function loadPrediction(type, name, number, colIndex) {
             targetBaseNumber ? supabaseClient.from('base_predictions').select('prediction_text').eq('base_number', targetBaseNumber).maybeSingle() : Promise.resolve({ data: null })
         ];
 
-        const [resR1, resR2, resR3, resBase] = await Promise.all(fetchTasks);
+        // ถ้าฐานกำลังชี้ไปที่ดาวดวงอื่นดั้งเดิม ให้ดึงข้อมูลดาวสะท้อนเงานั้นมาบวกเพิ่มทันที
+        if (mirroredStar && mirroredStar !== targetStar) {
+            const cellM1 = document.querySelector(`.star-cell[data-row="1"][data-star="${mirroredStar}"]`);
+            const cellM2 = document.querySelector(`.star-cell[data-row="2"][data-star="${mirroredStar}"]`);
+            const cellM3 = document.querySelector(`.star-cell[data-row="3"][data-star="${mirroredStar}"]`);
+            
+            const houseM1 = cellM1 ? row1Houses[cellM1.getAttribute('data-col')] : '';
+            const houseM2 = cellM2 ? row2Houses[cellM2.getAttribute('data-col')] : '';
+            const houseM3 = cellM3 ? row3Houses[cellM3.getAttribute('data-col')] : '';
 
-        let textR1 = resR1.data ? resR1.data.prediction_text : 'ดำเนินไปด้วยความราบเรียบ';
-        let textR2 = resR2.data ? resR2.data.prediction_text : 'มีความมั่นคงในตัวตน';
-        let textR3 = resR3.data ? resR3.data.prediction_text : 'ส่งผลลัพธ์เป็นไปตามครรลองชีวิต';
-        let textBase = resBase.data ? resBase.data.prediction_text : 'มีพลังกรรมดีคอยหนุนนำดวงชะตา';
+            fetchTasks.push(supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', houseM1).eq('star_number', mirroredStar).maybeSingle());
+            fetchTasks.push(supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', houseM2).eq('star_number', mirroredStar).maybeSingle());
+            fetchTasks.push(supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', houseM3).eq('star_number', mirroredStar).maybeSingle());
+        }
+
+        const responses = await Promise.all(fetchTasks);
+
+        let textR1 = responses[0].data ? responses[0].data.prediction_text : '';
+        let textR2 = responses[1].data ? responses[1].data.prediction_text : '';
+        let textR3 = responses[2].data ? responses[2].data.prediction_text : '';
+        let textBase = responses[3].data ? responses[3].data.prediction_text : '';
 
         textR1 = textR1.replace(/^.*?:\s*/, '');
         textR2 = textR2.replace(/^.*?:\s*/, '');
         textR3 = textR3.replace(/^.*?:\s*/, '');
         textBase = textBase.replace(/^.*?:\s*/, '');
 
-        // ==========================================
-        // 🧙‍♂️ ระบบคำนวณกำลังดาวและคู่สัมพันธ์ (เพิ่มมิติการเล่าเรื่อง)
-        // ==========================================
-        let starName = "";
-        let basePowerInsight = "";
-        
-        // กฎกำลังดาวดั้งเดิม
-        const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
-        const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
-        
-        starName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
+        // แกะคำทำนายของสายดาวสะท้อนเงา (ถ้ามี)
+        if (mirroredStar && mirroredStar !== targetStar && responses.length > 4) {
+            let textM1 = responses[4].data ? responses[4].data.prediction_text : '';
+            let textM2 = responses[5].data ? responses[5].data.prediction_text : '';
+            let textM3 = responses[6].data ? responses[6].data.prediction_text : '';
 
-        if (targetBaseNumber) {
-            // 1. ตรวจสอบเงื่อนไขดวง "ดาวได้กำลังภูมิของตนเอง" (ดวงแข็งแกร่งเป็นพิเศษ)
-            if (standardPowers[targetStar] === targetBaseNumber) {
-                basePowerInsight = `ที่สำคัญดวงชะตาสายนี้มีความทรงพลังและมั่นคงเป็นทวีคูณ เนื่องจากตัวดาว${starName}สถิตอยู่บนฐานกำลัง ${targetBaseNumber} ซึ่งเป็นฐานกำลังแท้ภูมิเดิมของตนเอง ส่งผลให้คุณมีเกณฑ์ความสำเร็จที่แน่นอนเด่นชัด พลิกฟื้นดวงชะตาได้ด้วยศักยภาพที่ไร้ขีดจำกัด`;
-            } 
-            // 2. ถ้าตกฐานมหาอุจจ์ (13) หรือ ราชาโชค (11) หรือ โสฬสมงคล (16)
-            else if ([11, 13, 14, 16, 18].includes(targetBaseNumber)) {
-                basePowerInsight = `ประกอบกับเกณฑ์ชะตานี้สถิตอยู่บนฐานกำลังอันเป็นอุดมมงคลชั้นสูง ทำให้เรื่องราวที่ดูเหมือนจะเหน็ดเหนื่อยหรือยากลำบากในตอนแรก กลับได้รับทางออกที่เหนือความคาดหมาย มีสิ่งศักดิ์สิทธิ์หรือโอกาสใหญ่เข้ามาหนุนนำให้ชีวิตก้าวหน้าได้อย่างก้าวกระโดด`;
-            }
-            // 3. กฎดาวคู่มิตร/คู่สมพลทั่วไป
-            else {
-                basePowerInsight = `โดยมีแรงผลักดันและพลังขับเคลื่อนเบื้องหลังคอยแปรเปลี่ยนอุปสรรคให้กลายเป็นโอกาส ส่งผลให้เกณฑ์ความสำเร็จถูกค้ำจุนไว้ได้อย่างลงตัว`;
-            }
+            textM1 = textM1.replace(/^.*?:\s*/, '');
+            textM2 = textM2.replace(/^.*?:\s*/, '');
+            textM3 = textM3.replace(/^.*?:\s*/, '');
+
+            const mirroredStarName = starNames[mirroredStar];
+            textMirroredSummary = `ยิ่งไปกว่านั้น พลังของฐานกำลังเลข ${targetBaseNumber} นี้ ได้ส่งผลกระทบสะท้อนเงาไปยังดวงชะตาของกลุ่มดาว<strong class="text-purple-400">${mirroredStarName} (เลข ${mirroredStar})</strong> ซึ่งตั้งรับอยู่ในแกนหลัก ทำให้ในท้ายที่สุดแล้ว จุดพลิกผันวาสนาของคุณจะผูกโยงเข้ากับเกณฑ์ที่ระบุว่าคุณจะเป็นคน${textM2} อีกทั้งแนวโน้มภารกิจรอบตัวระบุว่า${textM1} และส่งผลให้เป้าหมายสุดท้ายในเส้นทางนี้สำเร็จลงด้วยเกณฑ์ที่ว่า${textM3} นั่นเอง`;
         }
 
-        titleBox.innerHTML = `🔮 ผลวิเคราะห์คำพยากรณ์ดวงชะตาเจาะลึก 4 ฐานสัมพันธ์`;
+        const mainStarName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
+        titleBox.innerHTML = `🔮 ผลวิเคราะห์คำพยากรณ์ชะตาชีวิต 4 ฐานสัมพันธ์แบบสมบูรณ์`;
         
-        // 🪄 ถักทอร้อยเรียงเนื้อเรื่องผืนเดียวเพียวๆ ยาวๆ ตัดวิชาการรกๆ ออกทั้งหมดเพื่อลูกค้าอ่านเข้าใจทันที
+        // 🪄 มัดรวมเป็นบทความเนื้อหาเดียวกันผืนเดียวเพียวๆ ยาวๆ ให้ลูกค้าอ่านง่ายที่สุด
         textBox.innerHTML = `
             <div class="p-6 bg-gradient-to-br from-purple-950/40 to-slate-950/60 rounded-xl border border-purple-500/20 shadow-xl backdrop-blur-md">
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8">
-                    เกณฑ์ดวงชะตาโดยรวมในสายดาว<strong class="text-amber-300 font-bold">${starName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนที่แท้จริงของคุณนั้น เป็นคน${textR2} 
+                    เกณฑ์ดวงชะตาโดยรวมในสายดาว<strong class="text-amber-300 font-bold">${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนที่แท้จริงของคุณนั้น เป็นคน${textR2} 
                     ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างและผู้หลักผู้ใหญ่นั้นระบุว่า${textR1} 
                     ซึ่งกระแสแรงเหวี่ยงของชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ขับเคลื่อนและส่งผลลัพธ์ปลายทางในชีวิตที่เด่นชัดว่า${textR3}
                 </p>
                 
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8 mt-4 pt-4 border-t border-white/5">
                     นอกจากนี้ วาสนาความสำเร็จและความมั่นคงในสายสัมพันธ์ดวงนี้ ยังได้รับการโอบอุ้ม แบกรับ และหนุนนำด้วยอิทธิพลแรงกล้าจากพลังของ<strong class="text-emerald-400 font-medium">ฐานกำลังเลข ${targetBaseNumber || '?' }</strong> ซึ่งคอยส่งผลส่งเสริมอยู่ว่า${textBase} 
-                    ${basePowerInsight} ถือเป็นเกณฑ์ผังดวงชะตาที่มีกระแสสอดประสานและหนุนนำกันได้อย่างดีเยี่ยมในการดำเนินชีวิตให้ประสบความสำเร็จครับ
+                    ${textMirroredSummary} ถือเป็นเกณฑ์ผังดวงชะตาขั้นสูงที่มีกระแสโยงใยคู่กำลังดาวสอดประสานค้ำจุนกันได้อย่างอัศจรรย์ใจครับ
                 </p>
             </div>
         `;
