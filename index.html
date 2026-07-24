@@ -3,92 +3,120 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iPAYAKORN - เลข 7 ตัว 4 ฐาน</title>
+    <title>ผังดวงชะตาเลข 7 ตัว 4 ฐาน อัจฉริยะ</title>
+    <!-- Tailwind CSS สำหรับความสวยงามและรองรับ Mobile Responsive -->
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Supabase JS Library -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
-        body { background-color: #0b071e; color: #f3f4f6; }
-        .cell-btn { cursor: pointer; transition: all 0.2s; }
-        .cell-btn:hover { background-color: rgba(251, 191, 36, 0.2) !important; transform: scale(1.05); }
+        /* สไตล์เพิ่มเติมสำหรับตารางดวงชะตา */
+        .fortune-cell {
+            transition: all 0.2s ease-in-out;
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-center p-4 md:p-8">
+<body class="bg-slate-950 text-white min-h-screen font-sans antialiased selection:bg-purple-500/30">
 
-    <div class="w-full max-w-6xl bg-[#160f38] border border-amber-500/30 rounded-2xl shadow-2xl p-6 md:p-10">
+    <div class="max-w-4xl mx-auto px-4 py-8">
         
-        <!-- ส่วนหัวข้อเว็บ -->
-        <div class="flex flex-col items-center text-center mb-10">
-            <img src="image/ipayakorn-Logo.png" alt="ipayakorn.com Logo" class="h-16 md:h-24 object-contain mb-3">
-            <h1 class="text-3xl md:text-5xl font-black text-amber-400 tracking-wider mb-2 drop-shadow-[0_2px_10px_rgba(251,191,36,0.3)]">iPAYAKORN</h1>
-            <p class="text-gray-400 text-sm md:text-lg">ระบบคำนวณดวงชะตาเลข 7 ตัว 4 ฐานแม่นยำตามปฏิทิน 100 ปี</p>
+        <!-- ========================================== -->
+        <!--  HEADER                                    -->
+        <!-- ========================================== -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-amber-300">
+                ผังดวงชะตาเลข 7 ตัว 4 ฐาน
+            </h1>
+            <p class="text-gray-400 text-sm mt-2 font-light">ระบบถักทอคำทำนายและโยงใยคู่กำลังดาวสะท้อนสองทาง</p>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            
-            <!-- ส่วนที่ 1: ฟอร์มกรอกข้อมูล -->
-            <div class="lg:col-span-4 space-y-5 bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg text-base">
-                <h2 class="text-xl md:text-2xl font-bold text-amber-300 mb-4 border-b border-purple-500/30 pb-2">ข้อมูลวันเกิด</h2>
-                
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">วันเกิด (วัน/เดือน/ปี พ.ศ.)</label>
-                    <input type="text" id="solarDate" placeholder="วว/ดด/ปปปป เช่น 25/05/2520" maxlength="10" required 
-                           class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
-                </div>
-
-                <div>
-                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">เวลาเกิด (ตกฟาก)</label>
-                    <input type="time" id="birthTime" value="09:00" required class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center">
-                </div>
-
-                <button onclick="calculateHoroscope()" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-[#0b071e] font-black text-lg py-3.5 px-4 rounded-lg shadow-xl transition duration-200 mt-6 cursor-pointer tracking-wider">
-                    คำนวณดวงชะตา
-                </button>
-            </div>
-
-            <!-- ส่วนที่ 2: ตารางแสดงผลดวงชะตา -->
-            <div class="lg:col-span-8 space-y-8">
-                <div class="bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg">
-                    <h2 class="text-xl md:text-2xl font-bold text-amber-300 mb-2 text-center">ผังดวงชะตาเลข 7 ตัว</h2>
-                    <p class="text-xs text-gray-400 text-center mb-6">💡 แนะนำ: สามารถคลิกที่ตัวเลขในช่องต่างๆ เพื่อเปิดคำทำนายของภพนั้นๆ ได้เลยครับ</p>
+        <!-- ========================================== -->
+        <!-- INPUT FORM                                 -->
+        <!-- ========================================== -->
+        <div class="bg-slate-900/40 p-6 rounded-2xl border border-purple-900/20 shadow-2xl backdrop-blur-md mb-6">
+            <form id="horoscopeForm" onsubmit="event.preventDefault();" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-center border-collapse">
-                            <thead>
-                                <tr class="text-amber-400/80 text-xs md:text-sm border-b border-purple-500/40 font-bold">
-                                    <th class="p-3 text-left w-24">ฐาน / ภพ</th>
-                                    <th class="p-3">1</th>
-                                    <th class="p-3">2</th>
-                                    <th class="p-3">3</th>
-                                    <th class="p-3">4</th>
-                                    <th class="p-3">5</th>
-                                    <th class="p-3">6</th>
-                                    <th class="p-3">7</th>
-                                </tr>
-                            </thead>
-                            <tbody id="fortuneTable" class="text-base font-mono divide-y divide-purple-500/10">
-                                <tr><td colspan="8" class="p-12 text-gray-500 text-lg font-sans">ยังไม่มีข้อมูลดวงชะตา กำลังรอคุณมากรอกข้อมูลครับ</td></tr>
-                            </tbody>
-                        </table>
+                    <!-- ช่องกรอกวันเกิด (ฝังระบบ Auto-Clear เมื่อโฟกัสไว้ใน app.js แล้ว) -->
+                    <div class="flex flex-col">
+                        <label for="solarDate" class="text-sm font-medium text-gray-300 mb-1">วัน/เดือน/ปี พ.ศ. เกิด</label>
+                        <input type="text" id="solarDate" name="solarDate" required placeholder="ดด/วว/ปปปป (เช่น 24/07/2569)" maxlength="10"
+                               class="p-2.5 bg-slate-950/60 border border-purple-900/40 rounded-lg text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono">
                     </div>
+
+                    <!-- ช่องกรอกเวลาเกิด (Format 24 hr. ตามสั่ง!) -->
+                    <div class="flex flex-col">
+                        <label for="birthTime" class="text-sm font-medium text-gray-300 mb-1">เวลาเกิด (รูปแบบ 24 ชม. เช่น 14:30)</label>
+                        <input type="time" id="birthTime" name="birthTime" required
+                               class="p-2.5 bg-slate-950/60 border border-purple-900/40 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-purple-500 font-mono">
+                    </div>
+
                 </div>
 
-                <!-- ส่วนแสดงผลข้อมูลทางจันทรคติที่คำนวณได้ -->
-                <div id="lunarInfoBox" class="hidden bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl text-amber-300 text-sm md:text-base font-medium text-center"></div>
-
-                <!-- ส่วนแสดงผลคำทำนายอัจฉริยะ -->
-                <div class="bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg">
-                    <h3 class="text-xl font-bold text-amber-300 mb-3 flex items-center gap-2">
-                        🔮 <span id="predictionTitle">ผลพยากรณ์เจาะลึกจากฐานข้อมูล</span>
-                    </h3>
-                    <div id="predictionBox" class="text-gray-300 text-base md:text-lg bg-[#0b071e] p-5 rounded-lg min-h-[120px] leading-relaxed border border-purple-950">
-                        กรอกข้อมูลวันเกิดแล้วกดปุ่ม "คำนวณดวงชะตา" จากนั้นคลิกเลือกภพที่ต้องการอ่านคำทำนายได้เลยครับ...
-                    </div>
+                <!-- ปุ่มกดคำนวณผังดวง (ขยายเต็มพื้นที่ กระชับ มินิมอล) -->
+                <div class="pt-2">
+                    <button type="button" id="calculateBtn"
+                            class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold p-3 rounded-lg shadow-lg transition duration-200 cursor-pointer text-center">
+                        🔮 คำนวณผังดวงชะตา
+                    </button>
                 </div>
+            </form>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- แถบรายงานปฏิทิน 100 ปี (จันทรคติ + นักษัตร + อายุย่าง) -->
+        <!-- ========================================== -->
+        <div id="lunarInfoBox" class="hidden mb-6 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-300 text-xs md:text-sm text-center font-medium shadow-inner">
+            <!-- ข้อมูลจันทรคติและอายุย่างจะถูกเรนเดอร์จาก JavaScript -->
+        </div>
+
+        <!-- ========================================== -->
+        <!-- ผังตารางดวงชะตาเลข 7 ตัว 4 ฐาน                  -->
+        <!-- ========================================== -->
+        <div class="bg-slate-900/20 border border-purple-900/10 rounded-2xl overflow-hidden shadow-xl mb-6">
+            <div class="overflow-x-auto">
+                <table class="w-full text-center border-collapse">
+                    <thead>
+                        <tr class="bg-purple-950/40 border-b border-purple-900/20 text-xs md:text-sm text-purple-300 font-bold">
+                            <th class="p-3 text-left w-24 font-sans">ฐาน / ภพ</th>
+                            <th class="p-3 font-mono">1</th>
+                            <th class="p-3 font-mono">2</th>
+                            <th class="p-3 font-mono">3</th>
+                            <th class="p-3 font-mono">4</th>
+                            <th class="p-3 font-mono">5</th>
+                            <th class="p-3 font-mono">6</th>
+                            <th class="p-3 font-mono">7</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fortuneTable" class="text-sm md:text-base">
+                        <!-- รอเรนเดอร์แถววัน, เดือน, ปี และฐานกำลัง จากไฟล์ app.js -->
+                        <tr>
+                            <td colspan="8" class="p-8 text-center text-sm text-gray-500 font-sans">
+                                โปรดกรอกข้อมูลวันเกิดด้านบนและกดคำนวณผังดวง
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="p-2 bg-purple-950/10 text-center text-[10px] md:text-xs text-gray-500 font-sans border-t border-purple-900/5">
+                💡 คำแนะนำ: สามารถคลิกที่ตัวเลขในช่องต่างๆ เพื่อเปิดคำทำนายสายสัมพันธ์ได้เลยครับ
             </div>
         </div>
+
+        <!-- ========================================== -->
+        <!-- กล่องแสดงคำทำนายรวมผืนเดียวเพื่อลูกค้า           -->
+        <!-- ========================================== -->
+        <div class="space-y-3">
+            <h3 id="predictionTitle" class="text-lg md:text-xl font-bold text-amber-400 flex items-center gap-2 px-1">
+                🔮 คำทำนายดวงชะตาของคุณ
+            </h3>
+            <div id="predictionBox" class="text-gray-300 text-sm md:text-base leading-relaxed">
+                ผลวิเคราะห์สายสัมพันธ์ 4 ฐานของชีวิตจะปรากฏตรงนี้หลังจากท่านกดเลือกช่องดวงชะตาด้านบนครับ
+            </div>
+        </div>
+
     </div>
 
-    <!-- 🔌 ย้ายท่อเชื่อมต่อมาไว้ตรงนี้ เพื่อบังคับให้โหลดหน้าจอเสร็จก่อนชัวร์ 100% -->
+    <!-- สคริปต์เชื่อมต่อโครงสร้างระบบ -->
     <script src="config.js"></script>
     <script src="app.js"></script>
 </body>
