@@ -1,203 +1,12 @@
 // ==========================================
-// 🔮 1. รายชื่อภพดวงชะตา (Global Scope)
-// ==========================================
-const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิตา", "มาตา", "โภคา", "มัชฌิมา"];
-const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
-const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
-
-// Mapping กำลังดาวมาตรฐาน เพื่อหาดาวสะท้อนเงา
-const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
-const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
-const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
-
-// ==========================================
-// 🔮 2. ฟังก์ชันคำนวณดวงชะตาเลข 7 ตัว 4 ฐาน
-// ==========================================
-async function calculateHoroscope() {
-    const solarDateEl = document.getElementById('solarDate');
-    const birthTimeEl = document.getElementById('birthTime');
-    
-    if (!solarDateEl || !birthTimeEl) return;
-    
-    const dateInput = solarDateEl.value;
-    const timeInput = birthTimeEl.value;
-
-    if (dateInput.length < 10 || !timeInput) {
-        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 24/07/2569) และระบุเวลาเกิดครับ');
-        return;
-    }
-
-    if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined' || SUPABASE_URL.includes('ใส่ URL')) {
-        alert('🚨 [ERROR] ไม่พบรหัสเชื่อมต่อฐานข้อมูล โปรดตรวจสอบไฟล์ config.js');
-        return;
-    }
-
-    const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
-    const yearCE = partsYear - 543;
-    const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
-    
-    const predBox = document.getElementById('predictionBox');
-    if (predBox) predBox.innerHTML = `⏳ ระบบกำลังคำนวณผังดวงดาวสถิติโหร...`;
-    
-    try {
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-        let { data: calendarData, error: calendarErr } = await supabaseClient
-            .from('thai_calendar_lookup')
-            .select('*')
-            .eq('solar_date', formattedISO)
-            .maybeSingle();
-
-        if (calendarErr) throw calendarErr;
-
-        if (!calendarData) {
-            if (predBox) predBox.innerHTML = `❌ ไม่พบข้อมูลของวันที่ ${dateInput} ในปฏิทิน 100 ปี`;
-            return;
-        }
-
-        let thaiMonth = calendarData.thai_month_number;
-        let thaiYear = calendarData.thai_year_number;
-
-        const infoBox = document.getElementById('lunarInfoBox');
-        if (infoBox) {
-            infoBox.classList.remove('hidden');
-            infoBox.innerHTML = `📅 ปฏิทิน 100 ปีไทย: "${calendarData.thai_lunar_text}"`;
-        }
-
-        let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
-        let dayOfWeek = birthDate.getDay(); 
-        let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
-
-        const [hours, minutes] = timeInput.split(':').map(Number);
-        if (hours < 6) {
-            thaiDay = thaiDay - 1;
-            if (thaiDay === 0) thaiDay = 7;
-        }
-
-        function generateRow(startNum) {
-            let row = [];
-            for (let i = 0; i < 7; i++) {
-                let num = (startNum + i) % 7;
-                row.push(num === 0 ? 7 : num);
-            }
-            return row;
-        }
-
-        let row1 = generateRow(thaiDay);    
-        let row2 = generateRow(thaiMonth);  
-        let row3 = generateRow(thaiYear);   
-        let row4 = [];                      
-
-        for (let i = 0; i < 7; i++) {
-            row4.push(row1[i] + row2[i] + row3[i]);
-        }
-
-        const tableBody = document.getElementById('fortuneTable');
-        if (tableBody) {
-            tableBody.innerHTML = `
-                <tr class="transition">
-                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
-                    ${row1.map((n, i) => `
-                        <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row1Houses[i]}</div>
-                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
-                        </td>
-                    `).join('')}
-                </tr>
-                <tr class="transition">
-                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
-                    ${row2.map((n, i) => `
-                        <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row2Houses[i]}</div>
-                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
-                        </td>
-                    `).join('')}
-                </tr>
-                <tr class="transition">
-                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
-                    ${row3.map((n, i) => `
-                        <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row3Houses[i]}</div>
-                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
-                        </td>
-                    `).join('')}
-                </tr>
-                <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
-                    <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
-                    ${row4.map((n, i) => `
-                        <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3 transition-all duration-200 cursor-pointer">
-                            <div class="base-label text-[10px] md:text-xs text-amber-500/60 font-sans">กำลัง</div>
-                            <div class="base-num text-lg md:text-2xl font-black text-amber-300">${n}</div>
-                        </td>
-                    `).join('')}
-                </tr>
-            `;
-        }
-
-        selectCell('house', 'อัตตะ', row1[0], 0);
-
-    } catch (err) {
-        console.error(err);
-        alert(`🚨 [ERROR] ไม่สามารถคำนวณผังดวงดาวได้`);
-    }
-}
-
-function selectCell(type, name, number, colIndex) {
-    handleHighlight(type, number, colIndex);
-    loadPrediction(type, name, number, colIndex);
-}
-
-function handleHighlight(type, number, colIndex) {
-    document.querySelectorAll('.fortune-cell').forEach(el => {
-        el.classList.remove('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20', 'bg-white/20', 'border-white/50');
-    });
-    document.querySelectorAll('.base-label').forEach(el => el.classList.remove('text-white/80'));
-    document.querySelectorAll('.base-num').forEach(el => {
-        el.classList.remove('text-white');
-        el.classList.add('text-amber-300'); 
-    });
-
-    if (type === 'house') {
-        document.querySelectorAll(`.star-cell[data-star="${number}"]`).forEach(el => {
-            el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
-        });
-
-        const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
-        if (row3Match) {
-            const targetCol = row3Match.getAttribute('data-col');
-            const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
-            if (baseCell) {
-                baseCell.classList.add('bg-white/20', 'border-white/50');
-                baseCell.querySelector('.base-label').classList.add('text-white/80');
-                const baseNumEl = baseCell.querySelector('.base-num');
-                baseNumEl.classList.remove('text-amber-300');
-                baseNumEl.classList.add('text-white');
-            }
-        }
-    } else {
-        const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
-        if (baseCell) {
-            baseCell.classList.add('bg-white/20', 'border-white/50');
-            baseCell.querySelector('.base-label').classList.add('text-white/80');
-            const baseNumEl = baseCell.querySelector('.base-num');
-            baseNumEl.classList.remove('text-amber-300');
-            baseNumEl.classList.add('text-white');
-        }
-        document.querySelectorAll(`.star-cell[data-col="${colIndex}"]`).forEach(el => {
-            el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
-        });
-    }
-}
-
-// ==========================================
-// 📡 5. 🔮 ฟังก์ชันถักทอ 4 ฐาน + ดึง "คู่กำลังดาวสะท้อนเงา" มาร้อยเรียงยาวรวดเดียวจบ
+// 📡 5. 🔮 ฟังก์ชันถักทอ 4 ฐาน + ระบบสะท้อนกลับสองทางอัจฉริยะ (Two-Way Mirror Mapping)
 // ==========================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
     if (!titleBox || !textBox) return;
-    titleBox.innerText = `⏳ กำลังคำนวณโยงใยคู่กำลังดาวสะท้อนเงา...`;
+    titleBox.innerText = `⏳ กำลังคำนวณโยงใยคู่กำลังดาวสะท้อนสองทาง...`;
     
     let targetStar = number;
     if (type === 'base') {
@@ -208,7 +17,7 @@ async function loadPrediction(type, name, number, colIndex) {
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         
-        // --- 🔵 สายที่ 1: ค้นหาพิกัดดาวหลักดั้งเดิม ---
+        // --- 🔵 1. พิกัดของสายดาวหลักที่คลิก ---
         const cellR1 = document.querySelector(`.star-cell[data-row="1"][data-star="${targetStar}"]`);
         const cellR2 = document.querySelector(`.star-cell[data-row="2"][data-star="${targetStar}"]`);
         const cellR3 = document.querySelector(`.star-cell[data-row="3"][data-star="${targetStar}"]`);
@@ -223,10 +32,27 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
-        // --- 🔴 สายที่ 2: 🪄 คำนวณหาดาวคู่กำลังสะท้อนเงา (Cross-Reference) ---
-        let mirroredStar = powerToStar[targetBaseNumber]; // เช่น ฐาน 17 จะได้ดาว 4
-        let textMirroredSummary = "";
+        // --- 🔴 2. 🪄 ระบบค้นหาดาวสะท้อนกลับสองทาง (Two-Way Mapping) ---
+        let mirroredStar = powerToStar[targetBaseNumber]; // ทางตรง: ฐานเราชี้ไปหากำลังใคร
+        
+        // ทางกลับ: ค้นหาว่ามีดาวดวงอื่นดวงไหนในผังดวงที่ฐาน 4 ของมันดันมาชี้หากำลังของดาวเรา (ตัวอย่าง กด 4 แต่ 6 มีฐาน 17)
+        if (!mirroredStar) {
+            const currentStarPower = standardPowers[targetStar]; // เช่น กด 4 -> กำลังคือ 17
+            // สแกนหาช่องฐานกำลังทั้งหมดบนหน้าจอว่ามีช่องไหนเป็นเลข 17 ไหม
+            const allBaseCells = document.querySelectorAll('.base-cell');
+            allBaseCells.forEach(cell => {
+                const baseNum = Number(cell.querySelector('.base-num').innerText);
+                if (baseNum === currentStarPower) {
+                    const col = cell.getAttribute('data-col');
+                    const row3Cell = document.querySelector(`.star-cell[data-row="3"][data-col="${col}"]`);
+                    if (row3Cell) {
+                        mirroredStar = Number(row3Cell.getAttribute('data-star')); // ดึงดาว 6 กลับมาแปลร่วม!
+                    }
+                }
+            });
+        }
 
+        let textMirroredSummary = "";
         const fetchTasks = [
             supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', houseR1).eq('star_number', targetStar).maybeSingle(),
             supabaseClient.from('house_predictions').select('prediction_text').eq('house_name', houseR2).eq('star_number', targetStar).maybeSingle(),
@@ -234,7 +60,7 @@ async function loadPrediction(type, name, number, colIndex) {
             targetBaseNumber ? supabaseClient.from('base_predictions').select('prediction_text').eq('base_number', targetBaseNumber).maybeSingle() : Promise.resolve({ data: null })
         ];
 
-        // ถ้าฐานกำลังชี้ไปที่ดาวดวงอื่นดั้งเดิม ให้ดึงข้อมูลดาวสะท้อนเงานั้นมาบวกเพิ่มทันที
+        // ถ้าพบเจอคู่สัมพันธ์สะท้อนกลับ (ไม่ว่าทางตรงหรือทางกลับ) ให้ดึงข้อมูลมาถักทอร่วมทันที
         if (mirroredStar && mirroredStar !== targetStar) {
             const cellM1 = document.querySelector(`.star-cell[data-row="1"][data-star="${mirroredStar}"]`);
             const cellM2 = document.querySelector(`.star-cell[data-row="2"][data-star="${mirroredStar}"]`);
@@ -261,7 +87,6 @@ async function loadPrediction(type, name, number, colIndex) {
         textR3 = textR3.replace(/^.*?:\s*/, '');
         textBase = textBase.replace(/^.*?:\s*/, '');
 
-        // แกะคำทำนายของสายดาวสะท้อนเงา (ถ้ามี)
         if (mirroredStar && mirroredStar !== targetStar && responses.length > 4) {
             let textM1 = responses[4].data ? responses[4].data.prediction_text : '';
             let textM2 = responses[5].data ? responses[5].data.prediction_text : '';
@@ -272,24 +97,24 @@ async function loadPrediction(type, name, number, colIndex) {
             textM3 = textM3.replace(/^.*?:\s*/, '');
 
             const mirroredStarName = starNames[mirroredStar];
-            textMirroredSummary = `ยิ่งไปกว่านั้น พลังของฐานกำลังเลข ${targetBaseNumber} นี้ ได้ส่งผลกระทบสะท้อนเงาไปยังดวงชะตาของกลุ่มดาว<strong class="text-purple-400">${mirroredStarName} (เลข ${mirroredStar})</strong> ซึ่งตั้งรับอยู่ในแกนหลัก ทำให้ในท้ายที่สุดแล้ว จุดพลิกผันวาสนาของคุณจะผูกโยงเข้ากับเกณฑ์ที่ระบุว่าคุณจะเป็นคน${textM2} อีกทั้งแนวโน้มภารกิจรอบตัวระบุว่า${textM1} และส่งผลให้เป้าหมายสุดท้ายในเส้นทางนี้สำเร็จลงด้วยเกณฑ์ที่ว่า${textM3} นั่นเอง`;
+            // ข้อความเชื่อมโยงมิติสะท้อนกลับแบบไร้รอยต่อ
+            textMirroredSummary = `ขณะเดียวกัน ชะตาชีวิตสายนี้ยังเกิดเกณฑ์สัมพันธ์แบบสะท้อนเงาเหนี่ยวนำร่วมกับพลังวาสนาของกลุ่มดาว<strong class="text-purple-400">${mirroredStarName} (เลข ${mirroredStar})</strong> ส่งผลให้เกณฑ์ชีวิตมีจุดพลิกผันพลิกฟื้นเชื่อมโยงไปถึงเรื่องราวที่ว่าคุณจะเป็นคน${textM2} อีกทั้งแนวโน้มภารกิจรอบตัวระบุชัดเจนว่า${textM1} และส่งผลให้เป้าหมายบั้นปลายในชีวิตสายสัมพันธ์นี้จะสำเร็จลงตามเกณฑ์พยากรณ์ที่ว่า${textM3} เป็นแรงขับเคลื่อนร่วมกัน`;
         }
 
         const mainStarName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
-        titleBox.innerHTML = `🔮 ผลวิเคราะห์คำพยากรณ์ชะตาชีวิต 4 ฐานสัมพันธ์แบบสมบูรณ์`;
+        titleBox.innerHTML = `🔮 ผลวิเคราะห์คำพยากรณ์ชะตาชีวิต 4 ฐานสัมพันธ์ประสานกำลังดาว`;
         
-        // 🪄 มัดรวมเป็นบทความเนื้อหาเดียวกันผืนเดียวเพียวๆ ยาวๆ ให้ลูกค้าอ่านง่ายที่สุด
         textBox.innerHTML = `
             <div class="p-6 bg-gradient-to-br from-purple-950/40 to-slate-950/60 rounded-xl border border-purple-500/20 shadow-xl backdrop-blur-md">
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8">
-                    เกณฑ์ดวงชะตาโดยรวมในสายดาว<strong class="text-amber-300 font-bold">${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนที่แท้จริงของคุณนั้น เป็นคน${textR2} 
+                    เกณฑ์ดวงชะตาโดยรวมในสายดาวหลัก<strong class="text-amber-300 font-bold">${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนที่แท้จริงของคุณนั้น เป็นคน${textR2} 
                     ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างและผู้หลักผู้ใหญ่นั้นระบุว่า${textR1} 
                     ซึ่งกระแสแรงเหวี่ยงของชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ขับเคลื่อนและส่งผลลัพธ์ปลายทางในชีวิตที่เด่นชัดว่า${textR3}
                 </p>
                 
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8 mt-4 pt-4 border-t border-white/5">
                     นอกจากนี้ วาสนาความสำเร็จและความมั่นคงในสายสัมพันธ์ดวงนี้ ยังได้รับการโอบอุ้ม แบกรับ และหนุนนำด้วยอิทธิพลแรงกล้าจากพลังของ<strong class="text-emerald-400 font-medium">ฐานกำลังเลข ${targetBaseNumber || '?' }</strong> ซึ่งคอยส่งผลส่งเสริมอยู่ว่า${textBase} 
-                    ${textMirroredSummary} ถือเป็นเกณฑ์ผังดวงชะตาขั้นสูงที่มีกระแสโยงใยคู่กำลังดาวสอดประสานค้ำจุนกันได้อย่างอัศจรรย์ใจครับ
+                    ${textMirroredSummary} ถือเป็นเกณฑ์ผังดวงชะตาขั้นสูงที่มีกระแสโยงใยคู่กำลังดาวสะท้อนค้ำจุนกันสองทางได้อย่างสมบูรณ์แบบเพื่อความเจริญรุ่งเรืองครับ
                 </p>
             </div>
         `;
@@ -299,43 +124,4 @@ async function loadPrediction(type, name, number, colIndex) {
         titleBox.innerHTML = `❌ ระบบไม่สามารถรวมคำทำนายได้`;
         textBox.innerHTML = `<span class="text-red-400">Error: ${err.message || err}</span>`;
     }
-}
-
-// ==========================================
-// 🚀 6. ระบบตรวจเช็กความพร้อมหน้าจอ (Auto-Initialization)
-// ==========================================
-function initializeApp() {
-    const solarDateInput = document.getElementById('solarDate');
-    if (solarDateInput) {
-        solarDateInput.addEventListener('input', function (e) {
-            let value = e.target.value.replace(/\D/g, ''); 
-            let formatted = '';
-            if (value.length > 0) {
-                formatted = value.slice(0, 2);
-                if (value.length > 2) {
-                    formatted += '/' + value.slice(2, 4);
-                    if (value.length > 4) {
-                        formatted += '/' + value.slice(4, 8);
-                    }
-                }
-            }
-            e.target.value = formatted;
-        });
-    }
-
-    const calcBtn = document.getElementById('calculateBtn') || 
-                    document.getElementById('btnCalculate') || 
-                    document.querySelector('button[onclick*="calculateHoroscope"]');
-    if (calcBtn) {
-        calcBtn.addEventListener('click', calculateHoroscope);
-    }
-}
-
-window.calculateHoroscope = calculateHoroscope;
-window.selectCell = selectCell;
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializeApp);
-} else {
-    initializeApp();
 }
