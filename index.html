@@ -3,9 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iPAYAKORN - เลข 7 ตัว 4 ฐาน (v1.1.0)</title>
+    <title>iPAYAKORN - เลข 7 ตัว 4 ฐาน (v1.3.0)</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <!-- 🔌 [NEW v1.3.0] ดึงคลังสมองคำนวณปฏิทินจันทรคติไทยแท้จาก Repository ที่คุณคู่หูหามา -->
+    <script src="https://cdn.jsdelivr.net/gh/microtronic-thailand/thaiLunarCalendar@master/thaiLunarCalendar.js"></script>
+    
     <style>
         body { background-color: #0b071e; color: #f3f4f6; }
         .cell-btn { cursor: pointer; transition: all 0.2s; }
@@ -37,7 +41,6 @@
 
                 <div>
                     <label class="block text-sm text-gray-400 mb-1.5 font-medium">เวลาเกิด (ตกฟาก)</label>
-                    <!-- 🎯 ซ่อมจุดตาย: เปลี่ยนเป็น type="text" เพื่อเอาช่องวินาทีออก 100% แต่ใช้ดีไซน์กรอบและสีของเดิมเป๊ะ -->
                     <input type="text" id="birthTime" placeholder="ชช:นน เช่น 09:00" maxlength="5" required 
                            class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
                 </div>

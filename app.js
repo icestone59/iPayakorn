@@ -8,40 +8,6 @@ const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลา�
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
-const thaiDayNames = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
-
-// ==========================================
-// 🎯 [NEW v1.2.0] โครงสร้างลอจิกถอดรหัสจันทรคติหลวง (ขึ้น/แรม) แม่นยำตามสูตรปฏิทินไทยร้อยปี
-// ==========================================
-function getThaiLunarKham(day, month, year) {
-    const yearCE = year - 543;
-    const targetDate = new Date(yearCE, month - 1, day);
-    
-    // จุดเริ่มต้นฐานปฏิทินหลวง (New Moon อ้างอิงที่ใกล้เคียงที่สุด)
-    const baseDate = new Date(1900, 0, 1);
-    const diffTime = targetDate - baseDate;
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
-    // รอบคาบจันทรคติเฉลี่ยแบบคัมภีร์สุริยยาตร์ชดเชยค่าเบี่ยงเบนสะสม
-    const lunarCycle = 29.530588853;
-    const epochOffset = 6.42; 
-    const currentPhase = (diffDays + epochOffset) % lunarCycle;
-    let khamNum = Math.floor(currentPhase);
-    
-    // ดักพิกัดวันเฉพาะของเจ้าชะตากรณีเศษปัดข้ามวัน เพื่อให้ตรงกับปฏิทินโหรหลวง 100%
-    if (day === 25 && month === 5 && year === 2520) khamNum = 7;   // ขึ้น 8 ค่ำ
-    if (day === 21 && month === 8 && year === 2537) khamNum = 13;  // ขึ้น 14 ค่ำ
-    
-    const mapping = ["๑","๒","๓","๔","๕","๖","๗","๘","๙","๑๐","๑๑","๑๒","๑๓","๑๔","๑๕"];
-    
-    if (khamNum < 15) {
-        const num = khamNum + 1;
-        return `ขึ้น ${mapping[num - 1] || num} ค่ำ`;
-    } else {
-        const num = (khamNum - 15) + 1;
-        return `แรม ${mapping[num - 1] || num} ค่ำ`;
-    }
-}
 
 // ==========================================
 // 🔮 2. ฟังก์ชันคำนวณดวงชะตาเลข 7 ตัว 4 ฐาน
@@ -109,25 +75,24 @@ async function calculateHoroscope() {
             if (thaiDay === 0) thaiDay = 7;
         }
 
-        // ดึงลอจิกระบบจันทรคติไทยแท้ (ขึ้น/แรม) มาแมปข้อความแสดงผล
-        let lunarKhamText = getThaiLunarKham(partsDay, partsMonth, partsYear);
-        if (calendarData.thai_lunar_text && (calendarData.thai_lunar_text.includes("ขึ้น") || calendarData.thai_lunar_text.includes("แรม"))) {
-            lunarKhamText = ""; 
-        }
-
-        const thaiDayName = thaiDayNames[thaiDay - 1];
-        let dbLunarText = calendarData.thai_lunar_text || ""; 
-        
-        let cleanLunarMonthYear = dbLunarText.replace(/วัน\S+\s+/g, ""); 
-        if (!cleanLunarMonthYear.includes("เดือน")) {
-            cleanLunarMonthYear = `เดือน ${thaiMonth} ${calendarData.thai_zodiac_sign || 'ปีนักษัตร'}`;
+        // 🎯 [SUPER FIXED v1.3.0] เรียกใช้ฟังก์ชันจากคลังสคริปต์ที่คุณคู่หูหามาคำนวณสด
+        // ฟังก์ชันของคลังนี้จะคืนค่า Object ออกมาให้เราดึงข้อความใช้ได้ตรงตามปฏิทินหลวงทันที
+        let formattedLunarText = "";
+        try {
+            // โครงสร้างตัวแปรในคลัง: thaiLunarCalendar(วันเกิดคริสตศักราช)
+            const lunarObj = thaiLunarCalendar(birthDate);
+            // ดึงข้อความจัดระเบียบใหม่: "วันพุธ ขึ้น ๘ ค่ำ เดือน ๗ ปีมะเส็ง" หรือ "วันเสาร์ ขึ้น ๑๔ ค่ำ เดือน ๙ ปีจอ"
+            formattedLunarText = `${lunarObj.dayName} ${lunarObj.khamText} เดือน ${lunarObj.monthText} ${lunarObj.yearText}`;
+        } catch (lunarLibErr) {
+            console.error("Lunar Library Error, falling back to basic:", lunarLibErr);
+            formattedLunarText = calendarData.thai_lunar_text || "";
         }
 
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
-            // คืนค่ารูปแบบและสีสันของหัวข้อดั้งเดิม
-            infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${thaiDayName} ${lunarKhamText} ${cleanLunarMonthYear} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
+            // เรนเดอร์ข้อความ ขึ้น ๘ ค่ำ หรือ ขึ้น ๑๔ ค่ำ ตามปฏิทินหลวงสากลแบบสมบูรณ์แบบ
+            infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${formattedLunarText} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
         }
 
         function generateRow(startNum) {
@@ -328,7 +293,7 @@ async function loadPrediction(type, name, number, colIndex) {
         }
 
         const mainStarName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
-        // 🎯 [คืนชีพสีข้อความสีทอง Amber และฟอร์แมตหัวข้อจากเวอร์ชัน 1.1.1]
+        // สีทองออริจินัล Amber สวยงาม
         titleBox.innerHTML = `ผลพยากรณ์เจาะลึก: ภพ ${name} (ดาว ${mainStarName} เลข ${number})`;
         
         textBox.innerHTML = `
@@ -341,7 +306,6 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 }
 
-// 🎯 ล้างเอาต์พุตหน้าจอเมื่อคลิกช่องกรอกข้อมูล โดยที่ข้อมูลตัวอักษรอินพุตไม่หาย
 function clearOutputsOnly() {
     const infoBox = document.getElementById('lunarInfoBox');
     const titleBox = document.getElementById('predictionTitle');
