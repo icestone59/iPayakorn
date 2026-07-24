@@ -27,36 +27,14 @@ async function calculateHoroscope() {
         return;
     }
 
-    // 🎯 คำนวณตารางดวงดาวก่อน (ย้ายขึ้นมาทำก่อนดึงตารางจาก DB เพื่อให้แม้ฐานข้อมูลจะช้า ผังดวงก็ต้องเรนเดอร์สำเร็จไม่ล่มขึ้น Error)
     const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
     const yearCE = partsYear - 543;
     const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
     
-    let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
-    let dayOfWeek = birthDate.getDay(); 
-    let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
-
-    const [hours, minutes] = timeInput.split(':').map(Number);
-    if (hours < 6) {
-        thaiDay = thaiDay - 1;
-        if (thaiDay === 0) thaiDay = 7;
-    }
-
-    function generateRow(startNum) {
-        let row = [];
-        for (let i = 0; i < 7; i++) {
-            let num = (startNum + i) % 7;
-            row.push(num === 0 ? 7 : num);
-        }
-        return row;
-    }
-
-    let row1 = generateRow(thaiDay);    
-    let row2 = generateRow(partsMonth);  // แถวเดือนอิงตามเลขเดือนเกิดโดยตรง
-    let row3 = generateRow(partsYear);   // แถวปีอิงตามเลขปีนักษัตรดั้งเดิม
-
+    if (predBox) predBox.innerHTML = `⏳ ระบบกำลังคำนวณผังดวงดาวสถิติโหร...`;
+    
     try {
-        // 🎯 [SUPER FIXED] เรียกใช้คีย์เชื่อมต่อดั้งเดิมผ่าน window. เพื่อให้เข้าถึงตัวแปรจาก config.js ได้แน่นอน ไม่ Crash เงียบ
+        // 🎯 ดึงตัวแปรคอนฟิกเชื่อมต่อฐานข้อมูลให้ปลอดภัย
         const url = window.SUPABASE_URL || SUPABASE_URL;
         const key = window.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
         const supabaseClient = supabase.createClient(url, key);
@@ -67,75 +45,108 @@ async function calculateHoroscope() {
             .eq('solar_date', formattedISO)
             .maybeSingle();
 
-        if (!calendarErr && calendarData) {
-            // อัปเดตแถวเดือนและปีให้ถูกต้องแม่นยำตามปฏิทินหลวง 100 ปีไทย
-            row2 = generateRow(calendarData.thai_month_number);  
-            row3 = generateRow(calendarData.thai_year_number);   
+        if (calendarErr) throw calendarErr;
 
-            const currentYearTH = new Date().getFullYear() + 543;
-            const currentAgeYang = (currentYearTH - partsYear) + 1;
-
-            const infoBox = document.getElementById('lunarInfoBox');
-            if (infoBox) {
-                infoBox.classList.remove('hidden');
-                infoBox.innerHTML = `📅 <strong>ปฏิทินจันทรคติไทย:</strong> ${calendarData.thai_lunar_text} | <strong>ปีนักษัตร:</strong> ${calendarData.thai_zodiac_sign} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
-            }
+        if (!calendarData) {
+            if (predBox) predBox.innerHTML = `❌ ไม่พบข้อมูลของวันที่ ${dateInput} ในปฏิทิน 100 ปี`;
+            return;
         }
-    } catch (dbErr) {
-        console.warn("Supabase lookup bypassed, using standard calculation matrix:", dbErr);
-    }
 
-    // ประมวลผลฐานที่ 4 (ฐานกำลังดาว)
-    let row4 = [];                      
-    for (let i = 0; i < 7; i++) {
-        row4.push(row1[i] + row2[i] + row3[i]);
-    }
+        // 🎯 ดึงข้อมูลเดือนไทยและปีไทยจากฐานข้อมูลตรงๆ เพื่อความแม่นยำ 100%
+        let thaiMonth = calendarData.thai_month_number;
+        let thaiYear = calendarData.thai_year_number;
 
-    // วาดตารางผังดวงชะตาลงหน้าจอฝั่งขวา
-    const tableBody = document.getElementById('fortuneTable');
-    if (tableBody) {
-        tableBody.innerHTML = `
-            <tr class="transition">
-                <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
-                ${row1.map((n, i) => `
-                    <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                        <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row1Houses[i]}</div>
-                        <div class="text-lg md:text-2xl font-black text-white">${n}</div>
-                    </td>
-                `).join('')}
-            </tr>
-            <tr class="transition">
-                <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
-                ${row2.map((n, i) => `
-                    <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                        <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row2Houses[i]}</div>
-                        <div class="text-lg md:text-2xl font-black text-white">${n}</div>
-                    </td>
-                `).join('')}
-            </tr>
-            <tr class="transition">
-                <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
-                ${row3.map((n, i) => `
-                    <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
-                        <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row3Houses[i]}</div>
-                        <div class="text-lg md:text-2xl font-black text-white">${n}</div>
-                    </td>
-                `).join('')}
-            </tr>
-            <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
-                <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
-                ${row4.map((n, i) => `
-                    <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3 transition-all duration-200 cursor-pointer">
-                        <div class="base-label text-[10px] md:text-xs text-amber-500/60 font-sans">กำลัง</div>
-                        <div class="base-num text-lg md:text-2xl font-black text-amber-300">${n}</div>
-                    </td>
-                `).join('')}
-            </tr>
-        `;
-    }
+        // คำนวณอายุย่างปัจจุบัน
+        const currentYearTH = new Date().getFullYear() + 543;
+        const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-    // บังคับเลือกช่องแรกสุดเพื่อดึงคำทำนายเบื้องต้นมาโชว์ทันที
-    selectCell('house', 'อัตตะ', row1[0], 0);
+        const infoBox = document.getElementById('lunarInfoBox');
+        if (infoBox) {
+            infoBox.classList.remove('hidden');
+            infoBox.innerHTML = `📅 <strong>ปฏิทินจันทรคติไทย:</strong> ${calendarData.thai_lunar_text} | <strong>ปีนักษัตร:</strong> ${calendarData.thai_zodiac_sign} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
+        }
+
+        // คำนวณหาวันเกิดทางโหราศาสตร์ (ตัดเวลา 06:00 น.)
+        let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
+        let dayOfWeek = birthDate.getDay(); 
+        let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
+
+        const [hours, minutes] = timeInput.split(':').map(Number);
+        if (hours < 6) {
+            thaiDay = thaiDay - 1;
+            if (thaiDay === 0) thaiDay = 7;
+        }
+
+        function generateRow(startNum) {
+            let row = [];
+            for (let i = 0; i < 7; i++) {
+                let num = (startNum + i) % 7;
+                row.push(num === 0 ? 7 : num);
+            }
+            return row;
+        }
+
+        // สร้างแถวทั้ง 3 แถวหลักให้ถูกต้องตามค่าปฏิทินไทยคัมภีร์ดั้งเดิม
+        let row1 = generateRow(thaiDay);    
+        let row2 = generateRow(thaiMonth);  
+        let row3 = generateRow(thaiYear);   
+        let row4 = [];                      
+
+        // คำนวณรวมฐานที่ 4 (ฐานกำลังดาว) จากผลรวม 3 แถวหลักที่ถูกต้อง
+        for (let i = 0; i < 7; i++) {
+            row4.push(row1[i] + row2[i] + row3[i]);
+        }
+
+        // วาดตารางแสดงผลลัพธ์
+        const tableBody = document.getElementById('fortuneTable');
+        if (tableBody) {
+            tableBody.innerHTML = `
+                <tr class="transition">
+                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
+                    ${row1.map((n, i) => `
+                        <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
+                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row1Houses[i]}</div>
+                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                        </td>
+                    `).join('')}
+                </tr>
+                <tr class="transition">
+                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
+                    ${row2.map((n, i) => `
+                        <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
+                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row2Houses[i]}</div>
+                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                        </td>
+                    `).join('')}
+                </tr>
+                <tr class="transition">
+                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
+                    ${row3.map((n, i) => `
+                        <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer">
+                            <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row3Houses[i]}</div>
+                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                        </td>
+                    `).join('')}
+                </tr>
+                <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
+                    <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
+                    ${row4.map((n, i) => `
+                        <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3 transition-all duration-200 cursor-pointer">
+                            <div class="base-label text-[10px] md:text-xs text-amber-500/60 font-sans">กำลัง</div>
+                            <div class="base-num text-lg md:text-2xl font-black text-amber-300">${n}</div>
+                        </td>
+                    `).join('')}
+                </tr>
+            `;
+        }
+
+        // สั่งเปิดคำทำนายช่องแรกสุดทันทีหลังการคำนวณตารางเสร็จสิ้น
+        selectCell('house', 'อัตตะ', row1[0], 0);
+
+    } catch (err) {
+        console.error(err);
+        alert(`🚨 [ERROR] ไม่สามารถคำนวณผังดวงดาวได้ โปรดตรวจสอบการเชื่อมต่อฐานข้อมูล`);
+    }
 }
 
 function selectCell(type, name, number, colIndex) {
@@ -180,6 +191,7 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 
     try {
+        // 🎯 [ซ่อมตรงนี้] ประกาศคีย์ Supabase ผ่าน window. เพื่อให้ดึงฐานข้อมูลมาโชว์คำทำนายได้เสถียร ไม่ขึ้น Error ล้มเหลวอีกต่อไป
         const url = window.SUPABASE_URL || SUPABASE_URL;
         const key = window.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
         const supabaseClient = supabase.createClient(url, key);
@@ -198,7 +210,7 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
-        // ระบบทางเดียว (One-Way Chain): 11 คือ 11 ตามหลักดวงชะตาไทยที่แม่นยำ
+        // ตรรกะแบบทางเดียว (One-Way Chain): 11 คือ 11 ไม่ดึงดาว 1 มารบกวนชัวร์
         let mirroredStar = undefined;
         if (targetBaseNumber && powerToStar[targetBaseNumber] !== undefined) {
             mirroredStar = powerToStar[targetBaseNumber];
@@ -257,7 +269,7 @@ async function loadPrediction(type, name, number, colIndex) {
         textBox.innerHTML = `
             <div class="p-6 bg-gradient-to-br from-purple-950/40 to-slate-950/60 rounded-xl border border-purple-500/20 shadow-xl backdrop-blur-md">
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8">
-                    เกณฑ์ดวงชะตาโดยรวมในสายดาวหลัก<strong class="text-amber-300 font-bold">${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนที่แท้จริงของคุณนั้น เป็นคน${textR2} 
+                    เกณฑ์ดวงชะตาโดยรวมในสายดาวหลัก<strong class="text-amber-300 font-bold">${mainStarName} (เลข ${targetStar})</strong> ชี้ชัดว่า in ด้านอุปนิสัยและรากฐานตัวตนที่แท้จริงของคุณนั้น เป็นคน${textR2} 
                     ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างและผู้หลักผู้ใหญ่นั้นระบุว่า${textR1} 
                     ซึ่งกระแสแรงเหวี่ยงของชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ขับเคลื่อนและส่งผลลัพธ์ปลายทางในชีวิตที่เด่นชัดว่า${textR3}
                 </p>
@@ -272,7 +284,7 @@ async function loadPrediction(type, name, number, colIndex) {
     } catch (err) {
         console.error("Stitching Engine Error:", err);
         titleBox.innerHTML = `❌ ระบบไม่สามารถดึงข้อมูลพยากรณ์สัมพันธ์ได้`;
-        textBox.innerHTML = `<span class="text-red-400">Error: ข้อมูลโครงสร้างฐานสัมพันธ์ล้มเหลว</span>`;
+        textBox.innerHTML = `<span class="text-red-400 font-medium">Error: ไม่สามารถดึงความหมายพยากรณ์จากฐานข้อมูลมาเย็บรวมเนื้อเรื่องได้ โปรดเช็กตารางคำทำนายครับ</span>`;
     }
 }
 
