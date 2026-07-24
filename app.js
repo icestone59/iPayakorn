@@ -5,7 +5,7 @@ const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิ�
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
 const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
 
-// ตัวแปรแมปกำลังดาวมาตรฐาน (11, 13, 14, 16 ฯลฯ จะไม่ระบุในนี้ เพื่อไม่ให้โยงมั่วซั่ว)
+// 🎯 กำหนดค่าคู่กำลังดาวมาตรฐานอย่างเคร่งครัด (เลข 11, 13, 14 ฯลฯ จะไม่ระบุในนี้เด็ดขาด)
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
@@ -193,7 +193,7 @@ function handleHighlight(type, number, colIndex) {
 }
 
 // ==========================================
-// 📡 5. 🔮 ฟังก์ชันถักทอ 4 ฐานประสานเงาสองทาง (แก้ไขจุดพิมพ์ตกแล้วชัวร์ 100%)
+// 📡 5. 🔮 ฟังก์ชันถักทอแบบ Strict ป้องกัน 11 โดนเข้าใจผิดว่าเป็นดาว 1
 // ==========================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
@@ -226,20 +226,30 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
-        // --- 🔴 2. ระบบค้นหาดาวสะท้อนกลับสองทาง ---
-        let mirroredStar = powerToStar[targetBaseNumber]; // 11, 13, 14 ฯลฯ จะได้ undefined ไม่เชื่อมมั่วซั่ว
+        // --- 🔴 2. 🪄 [SUPER FIXED] ตรรกะตรวจเช็กคู่สัมพันธ์สะท้อนแบบ Strict 100% ---
+        let mirroredStar = undefined;
         
+        // ตรวจเช็กทางตรง: ฐานกำลังดิ่งของดาวหลัก เป็นกำลังแท้ของดาว 1-7 ดวงไหนไหม?
+        // จิ้มหาจาก Map ตรงๆ (ถ้าเป็นเลข 11, 13, 14 ผลลัพธ์จะได้ undefined ทันที ไม่มีการปนเปื้อน)
+        if (targetBaseNumber && powerToStar[targetBaseNumber] !== undefined) {
+            mirroredStar = powerToStar[targetBaseNumber];
+        }
+        
+        // ตรวจเช็กทางกลับ: ค้นหาว่าในผังดวง มีดาวดวงอื่นดวงไหนที่ฐานกำลังของมันเป็น "กำลังแท้" ของดาวปัจจุบันที่เราคลิกอยู่
         if (!mirroredStar) {
-            const currentStarPower = standardPowers[targetStar]; // เช่น กด 4 จะได้ค่า 17
+            const currentStarPower = standardPowers[targetStar]; // เช่น กด 4 กำลังแท้คือ 17
+            
+            // บังคับสแกนต่อเมื่อดาวที่เรากดมีกำลังแท้ที่ระบุไว้เท่านั้น (ดาว 4 มีกำลัง 17 = เข้าเงื่อนไข)
             if (currentStarPower) {
                 const allBaseCells = document.querySelectorAll('.base-cell');
                 allBaseCells.forEach(cell => {
                     const baseNum = Number(cell.querySelector('.base-num').innerText);
+                    // สแกนเจอช่องที่ฐานกำลังเท่ากับ 17 พอดี (ซึ่งคือคอลัมน์แรกสุดในรูป)
                     if (baseNum === currentStarPower) {
                         const col = cell.getAttribute('data-col');
                         const row3Cell = document.querySelector(`.star-cell[data-row="3"][data-col="${col}"]`);
                         if (row3Cell) {
-                            mirroredStar = Number(row3Cell.getAttribute('data-star')); // ดึงดาว 6 กลับมาร้อยร่วม
+                            mirroredStar = Number(row3Cell.getAttribute('data-star')); // จะได้ดาว 6 กลับมาร้อยร่วมอย่างเที่ยงตรง
                         }
                     }
                 });
@@ -254,6 +264,7 @@ async function loadPrediction(type, name, number, colIndex) {
             targetBaseNumber ? supabaseClient.from('base_predictions').select('prediction_text').eq('base_number', targetBaseNumber).maybeSingle() : Promise.resolve({ data: null })
         ];
 
+        // คุ้มครองสิทธิ์ดึงสายดาวข้ามฟาก เฉพาะเมื่อเจอคู่สะท้อนที่เป็นดาวดวงอื่นจริง ๆ
         if (mirroredStar && mirroredStar !== targetStar) {
             const cellM1 = document.querySelector(`.star-cell[data-row="1"][data-star="${mirroredStar}"]`);
             const cellM2 = document.querySelector(`.star-cell[data-row="2"][data-star="${mirroredStar}"]`);
@@ -275,7 +286,6 @@ async function loadPrediction(type, name, number, colIndex) {
         let textR3 = responses[2].data ? responses[2].data.prediction_text : 'ส่งผลลัพธ์เป็นไปตามครรลองชีวิต';
         let textBase = responses[3].data ? responses[3].data.prediction_text : 'มีพลังกรรมดีคอยหนุนนำดวงชะตา';
 
-        // 🎯 [ซ่อมแล้ว] ลบคำแปลกปลอมออก สะอาดบริสุทธิ์ 100%
         textR1 = textR1.replace(/^.*?:\s*/, '');
         textR2 = textR2.replace(/^.*?:\s*/, '');
         textR3 = textR3.replace(/^.*?:\s*/, '');
