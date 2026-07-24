@@ -1,5 +1,5 @@
 // ==========================================
-// 🔮 1. รายชื่อภพดวงชะตา (Global Scope เพื่อความโปร่งใส)
+// 🔮 1. รายชื่อภพดวงชะตา (Global Scope)
 // ==========================================
 const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิตา", "มาตา", "โภคา", "มัชฌิมา"];
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
@@ -191,14 +191,14 @@ function handleHighlight(type, number, colIndex) {
 }
 
 // ==========================================
-// 📡 5. ฟังก์ชันมัดรวมคำทำนายเป็นเนื้อเรื่องยาวเพื่อลูกค้า
+// 📡 5. 🔮 ฟังก์ชันถักทอแบบประสานอิทธิพลกำลังดาวขั้นสูง (ร้อยเรียงยาวม้วนเดียวจบเพื่อลูกค้า)
 // ==========================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
     if (!titleBox || !textBox) return;
-    titleBox.innerText = `⏳ กำลังประมวลผลคำทำนายผังดวงชะตา...`;
+    titleBox.innerText = `⏳ กำลังร้อยเรียงคัมภีร์ดวงชะตา 4 ฐานสัมพันธ์...`;
     
     let targetStar = number;
     if (type === 'base') {
@@ -239,25 +239,52 @@ async function loadPrediction(type, name, number, colIndex) {
         let textR3 = resR3.data ? resR3.data.prediction_text : 'ส่งผลลัพธ์เป็นไปตามครรลองชีวิต';
         let textBase = resBase.data ? resBase.data.prediction_text : 'มีพลังกรรมดีคอยหนุนนำดวงชะตา';
 
-        // ✂️ ทำความสะอาดข้อความ ลบคำขึ้นต้นรกๆ ออก
         textR1 = textR1.replace(/^.*?:\s*/, '');
         textR2 = textR2.replace(/^.*?:\s*/, '');
         textR3 = textR3.replace(/^.*?:\s*/, '');
         textBase = textBase.replace(/^.*?:\s*/, '');
 
-        titleBox.innerHTML = `🔮 ผลวิเคราะห์คำพยากรณ์ดวงชะตาเจาะลึก`;
+        // ==========================================
+        // 🧙‍♂️ ระบบคำนวณกำลังดาวและคู่สัมพันธ์ (เพิ่มมิติการเล่าเรื่อง)
+        // ==========================================
+        let starName = "";
+        let basePowerInsight = "";
         
+        // กฎกำลังดาวดั้งเดิม
+        const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
+        const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
+        
+        starName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
+
+        if (targetBaseNumber) {
+            // 1. ตรวจสอบเงื่อนไขดวง "ดาวได้กำลังภูมิของตนเอง" (ดวงแข็งแกร่งเป็นพิเศษ)
+            if (standardPowers[targetStar] === targetBaseNumber) {
+                basePowerInsight = `ที่สำคัญดวงชะตาสายนี้มีความทรงพลังและมั่นคงเป็นทวีคูณ เนื่องจากตัวดาว${starName}สถิตอยู่บนฐานกำลัง ${targetBaseNumber} ซึ่งเป็นฐานกำลังแท้ภูมิเดิมของตนเอง ส่งผลให้คุณมีเกณฑ์ความสำเร็จที่แน่นอนเด่นชัด พลิกฟื้นดวงชะตาได้ด้วยศักยภาพที่ไร้ขีดจำกัด`;
+            } 
+            // 2. ถ้าตกฐานมหาอุจจ์ (13) หรือ ราชาโชค (11) หรือ โสฬสมงคล (16)
+            else if ([11, 13, 14, 16, 18].includes(targetBaseNumber)) {
+                basePowerInsight = `ประกอบกับเกณฑ์ชะตานี้สถิตอยู่บนฐานกำลังอันเป็นอุดมมงคลชั้นสูง ทำให้เรื่องราวที่ดูเหมือนจะเหน็ดเหนื่อยหรือยากลำบากในตอนแรก กลับได้รับทางออกที่เหนือความคาดหมาย มีสิ่งศักดิ์สิทธิ์หรือโอกาสใหญ่เข้ามาหนุนนำให้ชีวิตก้าวหน้าได้อย่างก้าวกระโดด`;
+            }
+            // 3. กฎดาวคู่มิตร/คู่สมพลทั่วไป
+            else {
+                basePowerInsight = `โดยมีแรงผลักดันและพลังขับเคลื่อนเบื้องหลังคอยแปรเปลี่ยนอุปสรรคให้กลายเป็นโอกาส ส่งผลให้เกณฑ์ความสำเร็จถูกค้ำจุนไว้ได้อย่างลงตัว`;
+            }
+        }
+
+        titleBox.innerHTML = `🔮 ผลวิเคราะห์คำพยากรณ์ดวงชะตาเจาะลึก 4 ฐานสัมพันธ์`;
+        
+        // 🪄 ถักทอร้อยเรียงเนื้อเรื่องผืนเดียวเพียวๆ ยาวๆ ตัดวิชาการรกๆ ออกทั้งหมดเพื่อลูกค้าอ่านเข้าใจทันที
         textBox.innerHTML = `
-            <div class="p-5 bg-gradient-to-br from-purple-950/30 to-slate-950/50 rounded-xl border border-purple-500/15 shadow-inner">
+            <div class="p-6 bg-gradient-to-br from-purple-950/40 to-slate-950/60 rounded-xl border border-purple-500/20 shadow-xl backdrop-blur-md">
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8">
-                    ในด้านอุปนิสัยและตัวตนพื้นฐานของคุณนั้น ชี้ชัดว่าเป็นคน${textR2} 
-                    ในขณะเดียวกัน วิถีชีวิตในภาพรวมและการได้รับการสนับสนุนจากผู้หลักผู้ใหญ่นั้นระบุว่า${textR1} 
-                    ซึ่งกระแสชะตาทั้งหมดนี้จะนำพาวิถีชีวิตของคุณไปสู่ทิศทางและผลลัพธ์ปลายทางที่ว่า${textR3}
+                    เกณฑ์ดวงชะตาโดยรวมในสายดาว<strong class="text-amber-300 font-bold">${starName} (เลข ${targetStar})</strong> ชี้ชัดว่าในด้านอุปนิสัยและรากฐานตัวตนที่แท้จริงของคุณนั้น เป็นคน${textR2} 
+                    ในขณะเดียวกัน วิถีชีวิตรวมถึงการได้รับการสนับสนุนอุ้มชูจากคนรอบข้างและผู้หลักผู้ใหญ่นั้นระบุว่า${textR1} 
+                    ซึ่งกระแสแรงเหวี่ยงของชะตาชีวิตทั้งหมดในจุดนี้ จะนำพาความเป็นไปของคุณให้ขับเคลื่อนและส่งผลลัพธ์ปลายทางในชีวิตที่เด่นชัดว่า${textR3}
                 </p>
                 
                 <p class="text-sm md:text-base text-gray-200 leading-relaxed text-justify indent-8 mt-4 pt-4 border-t border-white/5">
-                    โดยที่เรื่องราวจุดหักเหและวาสนาทั้งหมดในดวงชะตาสายนี้ จะได้รับการเกื้อหนุน โอบอุ้ม และผลักดันให้ประสบความสำเร็จด้วยพลังส่งเสริมที่ส่งผลว่า${textBase} 
-                    ถือเป็นเกณฑ์ดวงชะตาที่มีความสอดคล้องกันอย่างสมบูรณ์ในการดำเนินชีวิตครับ
+                    นอกจากนี้ วาสนาความสำเร็จและความมั่นคงในสายสัมพันธ์ดวงนี้ ยังได้รับการโอบอุ้ม แบกรับ และหนุนนำด้วยอิทธิพลแรงกล้าจากพลังของ<strong class="text-emerald-400 font-medium">ฐานกำลังเลข ${targetBaseNumber || '?' }</strong> ซึ่งคอยส่งผลส่งเสริมอยู่ว่า${textBase} 
+                    ${basePowerInsight} ถือเป็นเกณฑ์ผังดวงชะตาที่มีกระแสสอดประสานและหนุนนำกันได้อย่างดีเยี่ยมในการดำเนินชีวิตให้ประสบความสำเร็จครับ
                 </p>
             </div>
         `;
@@ -270,10 +297,9 @@ async function loadPrediction(type, name, number, colIndex) {
 }
 
 // ==========================================
-// 🚀 6. ระบบบังคับตรวจเช็กความพร้อมหน้าจอ (แก้ปัญหานิ่ง/ขีดไม่ขึ้น)
+// 🚀 6. ระบบตรวจเช็กความพร้อมหน้าจอ (Auto-Initialization)
 // ==========================================
 function initializeApp() {
-    // 1. ผูกระบบ Auto-Slash เติมขีดทับอัตโนมัติ
     const solarDateInput = document.getElementById('solarDate');
     if (solarDateInput) {
         solarDateInput.addEventListener('input', function (e) {
@@ -292,7 +318,6 @@ function initializeApp() {
         });
     }
 
-    // 2. ดักผูกปุ่มคำนวณ ป้องกันปัญหาปุ่มนิ่งกดไม่ไป
     const calcBtn = document.getElementById('calculateBtn') || 
                     document.getElementById('btnCalculate') || 
                     document.querySelector('button[onclick*="calculateHoroscope"]');
@@ -301,11 +326,9 @@ function initializeApp() {
     }
 }
 
-// ผูกฟังก์ชันเข้ากับหน้าต่าง Windows เพื่อให้เรียกใช้ได้ทุกที่
 window.calculateHoroscope = calculateHoroscope;
 window.selectCell = selectCell;
 
-// เรียกทำงานทันทีเมื่อหน้าเว็บโหลดเสร็จ
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeApp);
 } else {
