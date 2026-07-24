@@ -1,17 +1,180 @@
 // ==========================================
-// 📡 3. ฟังก์ชันดึงคำทำนายรายภพเมื่อกดคลิก (เวอร์ชันปลดล็อก Log รายช่อง)
+// 🪄 1. ระบบ Auto-Slash เติมเครื่องหมาย / อัตโนมัติ
+// ==========================================
+// ดักจับการพิมพ์ในช่องวันที่ เพื่อเติม / ให้สวยงาม
+const solarDateInput = document.getElementById('solarDate');
+if (solarDateInput) {
+    solarDateInput.addEventListener('input', function (e) {
+        let value = e.target.value.replace(/\D/g, ''); 
+        let formatted = '';
+        if (value.length > 0) {
+            formatted = value.slice(0, 2);
+            if (value.length > 2) {
+                formatted += '/' + value.slice(2, 4);
+                if (value.length > 4) {
+                    formatted += '/' + value.slice(4, 8);
+                }
+            }
+        }
+        e.target.value = formatted;
+    });
+}
+
+// ==========================================
+// 🔮 2. ฟังก์ชันคำนวณดวงชะตาเลข 7 ตัว 4 ฐาน
+// ==========================================
+// ชุดคำศัพท์ชื่อภพทั้ง 21 ภพ ตามตำราโหราศาสตร์
+const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิตา", "มาตา", "โภคา", "มัชฌิมา"];
+const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
+const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
+
+async function calculateHoroscope() {
+    const dateInput = document.getElementById('solarDate').value;
+    const timeInput = document.getElementById('birthTime').value;
+
+    // ตรวจสอบว่ากรอกข้อมูลครบไหม
+    if (dateInput.length < 10 || !timeInput) {
+        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน และระบุเวลาเกิดครับ');
+        return;
+    }
+
+    // ตรวจสอบกุญแจฐานข้อมูล
+    if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined' || SUPABASE_URL.includes('ใส่ URL')) {
+        alert('🚨 [ERROR] ไม่พบรหัสเชื่อมต่อฐานข้อมูล โปรดตรวจสอบไฟล์ config.js');
+        return;
+    }
+
+    // แปลงวันที่เป็นรูปแบบสากล (YYYY-MM-DD)
+    const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
+    const yearCE = partsYear - 543;
+    const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
+    
+    document.getElementById('predictionBox').innerHTML = `⏳ ระบบกำลังคำนวณผังดวงดาวสถิติโหร...`;
+    
+    try {
+        // เชื่อมต่อ Supabase
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // ดึงข้อมูลปฏิทิน 100 ปี
+        let { data: calendarData, error: calendarErr } = await supabaseClient
+            .from('thai_calendar_lookup')
+            .select('*')
+            .eq('solar_date', formattedISO)
+            .maybeSingle();
+
+        if (calendarErr) throw calendarErr;
+
+        if (!calendarData) {
+            document.getElementById('predictionBox').innerHTML = `❌ ไม่พบข้อมูลของวันที่ ${dateInput} ในปฏิทิน 100 ปี ระบบอาจจะยังไม่ได้อัปโหลดไฟล์ CSV เข้าไปครับ`;
+            return;
+        }
+
+        // เก็บค่าเดือนไทยและปีไทยที่สืบค้นได้
+        let thaiMonth = calendarData.thai_month_number;
+        let thaiYear = calendarData.thai_year_number;
+
+        // แสดงผลวันจันทรคติ
+        const infoBox = document.getElementById('lunarInfoBox');
+        infoBox.classList.remove('hidden');
+        infoBox.innerHTML = `📅 ปฏิทิน 100 ปีไทย: "${calendarData.thai_lunar_text}"`;
+
+        // คำนวณวันเกิดทางจันทรคติ (ตัดวันใหม่ตอน 06.00 น.)
+        let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
+        let dayOfWeek = birthDate.getDay(); 
+        let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1; // เปลี่ยนอาทิตย์(0) เป็น (1)
+
+        const [hours, minutes] = timeInput.split(':').map(Number);
+        if (hours < 6) { // ถ้าเกิดก่อน 6 โมงเช้า ให้นับเป็นวันของเมื่อวานตามหลักโหร
+            thaiDay = thaiDay - 1;
+            if (thaiDay === 0) thaiDay = 7;
+        }
+
+        // ฟังก์ชันสร้างตัวเลขเรียง 1-7
+        function generateRow(startNum) {
+            let row = [];
+            for (let i = 0; i < 7; i++) {
+                let num = (startNum + i) % 7;
+                row.push(num === 0 ? 7 : num); // ถ้าเศษ 0 ให้เป็นเลข 7
+            }
+            return row;
+        }
+
+        // คำนวณฐานทั้ง 4 แถว
+        let row1 = generateRow(thaiDay);    
+        let row2 = generateRow(thaiMonth);  
+        let row3 = generateRow(thaiYear);   
+        let row4 = [];                      
+
+        // บวกแนวตั้งหาฐานกำลัง
+        for (let i = 0; i < 7; i++) {
+            row4.push(row1[i] + row2[i] + row3[i]);
+        }
+
+        // สร้างตารางและฝังฟังก์ชันคลิก (onclick) ให้แต่ละช่อง
+        const tableBody = document.getElementById('fortuneTable');
+        tableBody.innerHTML = `
+            <tr class="transition">
+                <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
+                ${row1.map((n, i) => `
+                    <td onclick="loadPrediction('house', '${row1Houses[i]}', ${n})" class="cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                        <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row1Houses[i]}</div>
+                        <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                    </td>
+                `).join('')}
+            </tr>
+            <tr class="transition">
+                <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
+                ${row2.map((n, i) => `
+                    <td onclick="loadPrediction('house', '${row2Houses[i]}', ${n})" class="cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                        <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row2Houses[i]}</div>
+                        <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                    </td>
+                `).join('')}
+            </tr>
+            <tr class="transition">
+                <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
+                ${row3.map((n, i) => `
+                    <td onclick="loadPrediction('house', '${row3Houses[i]}', ${n})" class="cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10">
+                        <div class="text-[10px] md:text-xs text-gray-400 font-sans">${row3Houses[i]}</div>
+                        <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                    </td>
+                `).join('')}
+            </tr>
+            <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
+                <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
+                ${row4.map(n => `
+                    <td onclick="loadPrediction('base', 'ฐานกำลัง', ${n})" class="cell-btn p-3">
+                        <div class="text-[10px] md:text-xs text-amber-500/60 font-sans">กำลัง</div>
+                        <div class="text-lg md:text-2xl font-black text-amber-300">${n}</div>
+                    </td>
+                `).join('')}
+            </tr>
+        `;
+
+        // บังคับให้โหลดคำทำนายช่องแรก (อัตตะ) เป็นค่าเริ่มต้นเมื่อคำนวณเสร็จ
+        loadPrediction('house', 'อัตตะ', row1[0]);
+
+    } catch (err) {
+        console.error(err);
+        alert(`🚨 [ERROR] ไม่สามารถคำนวณผังดวงดาวได้ โปรดเช็กการเชื่อมต่ออินเทอร์เน็ตหรือกุญแจ Supabase`);
+    }
+}
+
+// ==========================================
+// 📡 3. ฟังก์ชันดึงคำทำนายรายภพเมื่อกดจิ้มที่ช่อง
 // ==========================================
 async function loadPrediction(type, name, number) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
-    titleBox.innerText = `⏳ กำลังอ่านคัมภีร์เรื่อง: ${name} (เลข ${number})...`;
-    textBox.innerHTML = `<span class="text-gray-400">กำลังดึงคำทำนายจากฐานข้อมูลคลาวด์...</span>`;
+    titleBox.innerText = `⏳ กำลังเปิดคัมภีร์เรื่อง: ${name} (เลข ${number})...`;
+    textBox.innerHTML = `<span class="text-gray-400">กำลังดึงคำทำนายจากฐานข้อมูล...</span>`;
     
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         let resultText = "";
 
+        // ถ้าจิ้มที่ 3 แถวบน (ภพ)
         if (type === 'house') {
             let { data, error } = await supabaseClient
                 .from('house_predictions')
@@ -20,10 +183,11 @@ async function loadPrediction(type, name, number) {
                 .eq('star_number', number)
                 .maybeSingle();
             
-            if (error) throw error; // โยนเออเร่อออกไปถ้าดึงไม่สำเร็จ
-            
-            resultText = data ? data.prediction_text : `⚠️ ยังไม่มีข้อมูลคำทำนายของ [ภพ ${name}] เมื่อตกเป็นเลขดาว [${number}] ในฐานข้อมูล สามารถเข้าไปกรอกเพิ่มในตาราง house_predictions ได้เลยครับ`;
-        } else {
+            if (error) throw error;
+            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ภพ ${name}] เมื่อตกเป็น [เลข ${number}] ในฐานข้อมูลครับ (รอโหรมาเติมข้อมูล)</span>`;
+        } 
+        // ถ้าจิ้มที่แถวล่างสุด (ฐานกำลัง)
+        else {
             let { data, error } = await supabaseClient
                 .from('base_predictions')
                 .select('prediction_text')
@@ -31,21 +195,16 @@ async function loadPrediction(type, name, number) {
                 .maybeSingle();
             
             if (error) throw error;
-            
-            resultText = data ? data.prediction_text : `⚠️ ยังไม่มีข้อมูลคำทำนายของ [ฐานกำลัง ${number}] ในฐานข้อมูล สามารถเข้าไปกรอกเพิ่มในตาราง base_predictions ได้เลยครับ`;
+            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ฐานกำลัง ${number}] ในฐานข้อมูลครับ (รอโหรมาเติมข้อมูล)</span>`;
         }
 
+        // แสดงผลสำเร็จ
         titleBox.innerHTML = `🔮 ผลวิเคราะห์ดวงเจาะลึก: ภพ ${name} (ดาวเลข ${number})`;
         textBox.innerHTML = resultText;
 
     } catch (err) {
         console.error("Prediction Fetch Error:", err);
         titleBox.innerHTML = `❌ เกิดข้อผิดพลาดในการดึงคำทำนาย`;
-        textBox.innerHTML = `
-            <div class="text-red-400 p-2 text-sm bg-red-500/10 rounded border border-red-500/20">
-                <strong>Error Message:</strong> ${err.message || err}<br>
-                <span class="text-xs text-gray-400 block mt-1">คำแนะนำ: ลองเช็กว่าพิมพ์ชื่อตาราง/ชื่อคอลลัมน์สะกดถูกไหม หรือได้ Run คำสั่งปิด RLS ตาราง house_predictions และ base_predictions แล้วหรือยังนะครับ</span>
-            </div>
-        `;
+        textBox.innerHTML = `<span class="text-red-400">Error: ${err.message || err} <br><br><small>คำแนะนำ: ตรวจสอบว่ากดปลดล็อก (Disable RLS) ที่ตารางใน Supabase แล้วหรือยัง</small></span>`;
     }
 }
