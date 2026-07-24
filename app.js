@@ -60,11 +60,11 @@ async function calculateHoroscope() {
         let thaiMonth = calendarData.thai_month_number;
         let thaiYear = calendarData.thai_year_number;
 
-        // คำนวณอายุย่างสถิติโหรไทย (ปี พ.ศ. ปัจจุบัน - ปี พ.ศ. เกิด + 1)
+        // คำนวณอายุย่างสถิติโหรไทย
         const currentYearTH = new Date().getFullYear() + 543;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-        // แสดงปฏิทินไทยคัมภีร์ 100 ปี โชว์จันทรคติ + ปีนักษัตร + อายุย่าง
+        // แสดงปฏิทินไทย
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
@@ -201,7 +201,6 @@ async function loadPrediction(type, name, number, colIndex) {
     const textBox = document.getElementById('predictionBox');
     
     if (!titleBox || !textBox) return;
-    titleBox.innerText = `⏳ กำลังคำนวณโยงใยคู่กำลังดาว...`;
     
     let targetStar = number;
     if (type === 'base') {
@@ -304,20 +303,16 @@ async function loadPrediction(type, name, number, colIndex) {
 }
 
 // ==========================================
-// 🎯 3. ฟังก์ชัน Auto-Clear เคลียร์ค่าเดิมเมื่อแตะหรือโฟกัสที่ช่องวันเกิด
+// 🎯 3. [FIXED] เคลียร์เฉพาะตารางและคำทำนายเก่าเมื่อคลิกช่องรับข้อมูล (ไม่ลบสิ่งที่พิมพ์)
 // ==========================================
-function clearFormForNewInput() {
-    const solarDateInput = document.getElementById('solarDate');
+function clearOutputsOnly() {
     const fortuneTable = document.getElementById('fortuneTable');
     const infoBox = document.getElementById('lunarInfoBox');
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
 
-    // ล้างเฉพาะค่าในอินพุตวันเกิดเพื่อรอรับค่าใหม่
-    if (solarDateInput) solarDateInput.value = '';
-    
-    // เคลียร์ส่วนแสดงผลเพื่อไม่ให้สับสนกับดวงเก่า
-    if (fortuneTable) fortuneTable.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-sm text-gray-500 font-sans">กำลังรอรับข้อมูลวันเกิดใหม่...</td></tr>`;
+    // ล้างเฉพาะพื้นที่แสดงผล ปล่อยให้คุณพิมพ์ตัวเลขได้ตามปกติไม่มีทางหาย
+    if (fortuneTable) fortuneTable.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-sm text-gray-500 font-sans">กำลังรอข้อมูลวันเกิดใหม่...คีย์ข้อมูลแล้วกดคำนวณได้เลยครับ</td></tr>`;
     if (infoBox) {
         infoBox.innerHTML = '';
         infoBox.classList.add('hidden');
@@ -329,8 +324,6 @@ function clearFormForNewInput() {
 // ==========================================
 // 🚀 4. ระบบตรวจเช็กความพร้อมหน้าจอ (Auto-Initialization)
 // ==========================================
-
-
 function initializeApp() {
     const solarDateInput = document.getElementById('solarDate');
     const birthTimeInput = document.getElementById('birthTime');
@@ -341,11 +334,12 @@ function initializeApp() {
     if (solarDateInput) {
         solarDateInput.removeEventListener('input', handleDateInput);
         solarDateInput.addEventListener('input', handleDateInput);
-        solarDateInput.removeEventListener('focus', clearFormForNewInput);
-        solarDateInput.addEventListener('focus', clearFormForNewInput);
+        
+        // 🎯 แก้จุดตาย: แตะปุ๊บล้างแค่ตารางผลลัพธ์ ไม่ล้างข้อความในช่องอินพุต
+        solarDateInput.removeEventListener('focus', clearOutputsOnly);
+        solarDateInput.addEventListener('focus', clearOutputsOnly);
     }
 
-    // 🎯 [NEW] ระบบ Auto-Colon เติมเครื่องหมาย : ให้ช่องเวลาอัตโนมัติ และเคลียร์ค่าเมื่อโฟกัส
     if (birthTimeInput) {
         birthTimeInput.addEventListener('input', function(e) {
             let value = e.target.value.replace(/\D/g, '');
@@ -359,8 +353,9 @@ function initializeApp() {
             e.target.value = formatted;
         });
         
-        // แตะช่องเวลาปุ๊บ ล้างตารางดวงเก่ารอเหมือนช่องวันเกิดด้วยเลยครับ
-        birthTimeInput.addEventListener('focus', clearFormForNewInput);
+        // แตะช่องเวลาก็ช่วยเคลียร์เอาต์พุตรอรันดวงใหม่เหมือนกัน
+        birthTimeInput.removeEventListener('focus', clearOutputsOnly);
+        birthTimeInput.addEventListener('focus', clearOutputsOnly);
     }
 
     if (calcBtn) {
@@ -368,6 +363,7 @@ function initializeApp() {
         calcBtn.addEventListener('click', calculateHoroscope);
     }
 }
+
 function handleDateInput(e) {
     let value = e.target.value.replace(/\D/g, ''); 
     let formatted = '';
@@ -385,7 +381,7 @@ function handleDateInput(e) {
 
 window.calculateHoroscope = calculateHoroscope;
 window.selectCell = selectCell;
-window.clearFormForNewInput = clearFormForNewInput;
+window.clearOutputsOnly = clearOutputsOnly;
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initializeApp);

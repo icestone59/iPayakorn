@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ผังดวงชะตาเลข 7 ตัว 4 ฐาน อัจฉริยะ</title>
-    <!-- 🎯 [SUPER FIXED] เปลี่ยนมาใช้ Tailwind CSS v3 ตัวเสถียรที่สุด หน้าจอจะไม่ขาวอีกต่อไป -->
+    <!-- Tailwind CSS v3 ตัวเสถียรชัวร์ หน้าจอไม่ขาวโพลน -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .fortune-cell {
@@ -16,9 +16,7 @@
 
     <div class="max-w-4xl mx-auto px-4 py-8">
         
-        <!-- ========================================== -->
-        <!--  HEADER                                    -->
-        <!-- ========================================== -->
+        <!-- Header -->
         <div class="text-center mb-8">
             <h1 class="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-amber-300">
                 ผังดวงชะตาเลข 7 ตัว 4 ฐาน
@@ -26,9 +24,7 @@
             <p class="text-gray-400 text-sm mt-2 font-light">ระบบถักทอคำทำนายและโยงใยคู่กำลังดาวสะท้อนสองทาง</p>
         </div>
 
-        <!-- ========================================== -->
-        <!-- INPUT FORM (คืนชีพดีไซน์โมเดิร์นดั้งเดิม)        -->
-        <!-- ========================================== -->
+        <!-- INPUT FORM: ดีไซน์และโครงสร้าง Layout เดิมของคุณคู่หู -->
         <div class="bg-[#131a26] p-6 rounded-2xl border border-purple-900/30 shadow-2xl mb-6">
             <form id="horoscopeForm" onsubmit="event.preventDefault();" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -37,37 +33,33 @@
                     <div class="flex flex-col">
                         <label for="solarDate" class="text-sm font-medium text-gray-300 mb-1">วัน/เดือน/ปี พ.ศ. เกิด</label>
                         <input type="text" id="solarDate" name="solarDate" required placeholder="ดด/วว/ปปปป (เช่น 24/07/2569)" maxlength="10"
-                               class="p-3 bg-purple-950/20 border border-purple-900/40 rounded-lg text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 font-sans">
+                               class="p-2.5 bg-purple-950/20 border border-purple-900/40 rounded-md text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-purple-500 font-sans">
                     </div>
 
-                    <!-- ช่องกรอกเวลาเกิด (ล็อกฟอร์แมต 24 ชม. ไร้วินาที) -->
+                    <!-- ช่องกรอกเวลาเกิด (Type Text ล็อกความสวยงาม ไม่มีวินาทีติ่ง) -->
                     <div class="flex flex-col">
                         <label for="birthTime" class="text-sm font-medium text-gray-300 mb-1">เวลาเกิด (รูปแบบ 24 ชม. เช่น 14:30)</label>
                         <input type="text" id="birthTime" name="birthTime" required placeholder="ชช:นน (เช่น 10:51)" maxlength="5"
-                               class="p-3 bg-purple-950/20 border border-purple-900/40 rounded-lg text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-purple-500 font-sans">
+                               class="p-2.5 bg-purple-950/20 border border-purple-900/40 rounded-md text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-purple-500 font-sans">
                     </div>
 
                 </div>
 
-                <!-- ปุ่มกดคำนวณผังดวงเด่น ๆ -->
+                <!-- ปุ่มกดคำนวณ -->
                 <div class="pt-2">
                     <button type="button" id="calculateBtn"
-                            class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-semibold p-3 rounded-lg shadow-lg transition duration-200 cursor-pointer text-center">
+                            class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-medium p-3 rounded-md shadow-lg transition duration-200 cursor-pointer text-center">
                         🔮 คำนวณผังดวงชะตา
                     </button>
                 </div>
             </form>
         </div>
 
-        <!-- ========================================== -->
-        <!-- แถบรายงานปฏิทิน 100 ปี                       -->
-        <!-- ========================================== -->
+        <!-- แถบรายงานปฏิทิน 100 ปี -->
         <div id="lunarInfoBox" class="hidden mb-6 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-amber-300 text-xs md:text-sm text-center font-medium shadow-inner">
         </div>
 
-        <!-- ========================================== -->
-        <!-- ผังตารางดวงชะตาเลข 7 ตัว 4 ฐาน                  -->
-        <!-- ========================================== -->
+        <!-- ผังตารางดวงชะตา -->
         <div class="bg-[#131a26]/40 border border-purple-900/20 rounded-2xl overflow-hidden shadow-xl mb-6">
             <div class="overflow-x-auto">
                 <table class="w-full text-center border-collapse">
@@ -97,9 +89,7 @@
             </div>
         </div>
 
-        <!-- ========================================== -->
-        <!-- กล่องแสดงคำทำนาย                             -->
-        <!-- ========================================== -->
+        <!-- กล่องแสดงคำทำนาย -->
         <div class="space-y-3">
             <h3 id="predictionTitle" class="text-lg md:text-xl font-bold text-amber-400 flex items-center gap-2 px-1">
                 🔮 คำทำนายดวงชะตาของคุณ
@@ -111,7 +101,6 @@
 
     </div>
 
-    <!-- สคริปต์เชื่อมต่อโครงสร้างระบบ -->
     <script src="config.js"></script>
     <script src="app.js"></script>
 </body>
