@@ -26,8 +26,8 @@ async function calculateHoroscope() {
     const dateInput = solarDateEl.value;
     const timeInput = birthTimeEl.value;
 
-    if (dateInput.length < 10 || !timeInput) {
-        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 24/07/2569) และระบุเวลาเกิดครับ');
+    if (dateInput.length < 10 || !timeInput || !timeInput.includes(':')) {
+        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 25/05/2520) และระบุเวลาเกิด (เช่น 10:51) ครับ');
         return;
     }
 
@@ -61,11 +61,11 @@ async function calculateHoroscope() {
         let thaiMonth = calendarData.thai_month_number;
         let thaiYear = calendarData.thai_year_number;
 
-        // 🎯 คำนวณอายุย่างปัจจุบัน (ปีปัจจุบัน พ.ศ. 2569 - ปีเกิด + 1)
+        // คำนวณอายุย่างปัจจุบัน (ปี พ.ศ. ปัจจุบัน 2569 - ปี พ.ศ. เกิด + 1)
         const currentYearTH = 2569;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-        // 🎯 [กู้คืนท่อตรง 100%] ดึงค่าคอลัมน์ thai_lunar_text ออกมาแสดงผลตรงๆ จากฐานข้อมูล ไม่ดัดแปลง ไม่คำนวณซ้อน
+        // ดึงค่าจันทรคติไทยแท้จาก Database แสดงผลคู่กับอายุย่างตรง ๆ
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
@@ -280,7 +280,7 @@ async function loadPrediction(type, name, number, colIndex) {
         }
 
         const mainStarName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
-        // 🎯 สีทอง Amber ดั้งเดิม สวยงาม มั่นคง
+        // สีทอง Amber ดั้งเดิม สวยงาม มั่นคง
         titleBox.innerHTML = `ผลพยากรณ์เจาะลึก: ภพ ${name} (ดาว ${mainStarName} เลข ${number})`;
         
         textBox.innerHTML = `
@@ -293,7 +293,6 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 }
 
-// ระบบ Auto-Clear และฟอร์แมตข้อมูลอินพุตความปลอดภัยสูง
 function clearOutputsOnly() {
     const infoBox = document.getElementById('lunarInfoBox');
     const titleBox = document.getElementById('predictionTitle');
@@ -331,7 +330,6 @@ function handleTimeInput(e) {
     e.target.value = formatted;
 }
 
- Zarดาวน์โหลดระบบคำนวณพร้อมทำงาน
 function initializeApp() {
     const solarDateInput = document.getElementById('solarDate');
     const birthTimeInput = document.getElementById('birthTime');
