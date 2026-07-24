@@ -5,6 +5,7 @@ const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิ�
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
 const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
 
+// ตัวแปรจับคู่กำลังดาวแท้
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
@@ -60,11 +61,17 @@ async function calculateHoroscope() {
         let thaiMonth = calendarData.thai_month_number;
         let thaiYear = calendarData.thai_year_number;
 
-        // คำนวณอายุย่างสถิติโหรไทย (ปี พ.ศ. ปัจจุบัน 2569 - ปี พ.ศ. เกิด + 1)
+        // 🎯 คำนวณอายุย่างปัจจุบัน (ปีปัจจุบัน พ.ศ. 2569 - ปีเกิด + 1)
         const currentYearTH = 2569;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-        // คำนวณหาวันทางโหราศาสตร์ตัดเวลา 06:00 น.
+        // 🎯 [กู้คืนท่อตรง 100%] ดึงค่าคอลัมน์ thai_lunar_text ออกมาแสดงผลตรงๆ จากฐานข้อมูล ไม่ดัดแปลง ไม่คำนวณซ้อน
+        const infoBox = document.getElementById('lunarInfoBox');
+        if (infoBox) {
+            infoBox.classList.remove('hidden');
+            infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${calendarData.thai_lunar_text || ""} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
+        }
+
         let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
         let dayOfWeek = birthDate.getDay(); 
         let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
@@ -73,26 +80,6 @@ async function calculateHoroscope() {
         if (hours < 6) {
             thaiDay = thaiDay - 1;
             if (thaiDay === 0) thaiDay = 7;
-        }
-
-        // 🎯 [SUPER FIXED v1.3.0] เรียกใช้ฟังก์ชันจากคลังสคริปต์ที่คุณคู่หูหามาคำนวณสด
-        // ฟังก์ชันของคลังนี้จะคืนค่า Object ออกมาให้เราดึงข้อความใช้ได้ตรงตามปฏิทินหลวงทันที
-        let formattedLunarText = "";
-        try {
-            // โครงสร้างตัวแปรในคลัง: thaiLunarCalendar(วันเกิดคริสตศักราช)
-            const lunarObj = thaiLunarCalendar(birthDate);
-            // ดึงข้อความจัดระเบียบใหม่: "วันพุธ ขึ้น ๘ ค่ำ เดือน ๗ ปีมะเส็ง" หรือ "วันเสาร์ ขึ้น ๑๔ ค่ำ เดือน ๙ ปีจอ"
-            formattedLunarText = `${lunarObj.dayName} ${lunarObj.khamText} เดือน ${lunarObj.monthText} ${lunarObj.yearText}`;
-        } catch (lunarLibErr) {
-            console.error("Lunar Library Error, falling back to basic:", lunarLibErr);
-            formattedLunarText = calendarData.thai_lunar_text || "";
-        }
-
-        const infoBox = document.getElementById('lunarInfoBox');
-        if (infoBox) {
-            infoBox.classList.remove('hidden');
-            // เรนเดอร์ข้อความ ขึ้น ๘ ค่ำ หรือ ขึ้น ๑๔ ค่ำ ตามปฏิทินหลวงสากลแบบสมบูรณ์แบบ
-            infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${formattedLunarText} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
         }
 
         function generateRow(startNum) {
@@ -293,7 +280,7 @@ async function loadPrediction(type, name, number, colIndex) {
         }
 
         const mainStarName = starNames[targetStar] || `ดาวเลข ${targetStar}`;
-        // สีทองออริจินัล Amber สวยงาม
+        // 🎯 สีทอง Amber ดั้งเดิม สวยงาม มั่นคง
         titleBox.innerHTML = `ผลพยากรณ์เจาะลึก: ภพ ${name} (ดาว ${mainStarName} เลข ${number})`;
         
         textBox.innerHTML = `
@@ -306,6 +293,7 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 }
 
+// ระบบ Auto-Clear และฟอร์แมตข้อมูลอินพุตความปลอดภัยสูง
 function clearOutputsOnly() {
     const infoBox = document.getElementById('lunarInfoBox');
     const titleBox = document.getElementById('predictionTitle');
@@ -343,6 +331,7 @@ function handleTimeInput(e) {
     e.target.value = formatted;
 }
 
+ Zarดาวน์โหลดระบบคำนวณพร้อมทำงาน
 function initializeApp() {
     const solarDateInput = document.getElementById('solarDate');
     const birthTimeInput = document.getElementById('birthTime');
