@@ -329,8 +329,11 @@ function clearFormForNewInput() {
 // ==========================================
 // 🚀 4. ระบบตรวจเช็กความพร้อมหน้าจอ (Auto-Initialization)
 // ==========================================
+
+
 function initializeApp() {
     const solarDateInput = document.getElementById('solarDate');
+    const birthTimeInput = document.getElementById('birthTime');
     const calcBtn = document.getElementById('calculateBtn') || 
                     document.getElementById('btnCalculate') || 
                     document.querySelector('button[onclick*="calculateHoroscope"]');
@@ -338,10 +341,26 @@ function initializeApp() {
     if (solarDateInput) {
         solarDateInput.removeEventListener('input', handleDateInput);
         solarDateInput.addEventListener('input', handleDateInput);
-        
-        // 🎯 [NEW] แตะช่องวันเกิดปุ๊บ สั่งล้างข้อมูลเก่าทันทีเพื่อรอรับดวงใหม่
         solarDateInput.removeEventListener('focus', clearFormForNewInput);
         solarDateInput.addEventListener('focus', clearFormForNewInput);
+    }
+
+    // 🎯 [NEW] ระบบ Auto-Colon เติมเครื่องหมาย : ให้ช่องเวลาอัตโนมัติ และเคลียร์ค่าเมื่อโฟกัส
+    if (birthTimeInput) {
+        birthTimeInput.addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            let formatted = '';
+            if (value.length > 0) {
+                formatted = value.slice(0, 2);
+                if (value.length > 2) {
+                    formatted += ':' + value.slice(2, 4);
+                }
+            }
+            e.target.value = formatted;
+        });
+        
+        // แตะช่องเวลาปุ๊บ ล้างตารางดวงเก่ารอเหมือนช่องวันเกิดด้วยเลยครับ
+        birthTimeInput.addEventListener('focus', clearFormForNewInput);
     }
 
     if (calcBtn) {
@@ -349,7 +368,6 @@ function initializeApp() {
         calcBtn.addEventListener('click', calculateHoroscope);
     }
 }
-
 function handleDateInput(e) {
     let value = e.target.value.replace(/\D/g, ''); 
     let formatted = '';
