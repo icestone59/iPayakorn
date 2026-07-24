@@ -207,45 +207,50 @@ function handleHighlight(type, number, colIndex) {
 }
 
 // ==========================================
-// 📡 5. ฟังก์ชันดึงคำทำนายรายภพจาก Supabase
+// 📡 5. ฟังก์ชันยิงไปเรียก ChatGPT AI แปลดวงชะตา (แก้ใหม่)
 // ==========================================
 async function loadPrediction(type, name, number) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
     
-    titleBox.innerText = `⏳ กำลังเปิดคัมภีร์เรื่อง: ${name} (เลข ${number})...`;
+    titleBox.innerText = `🔮 AI หมอดูกำลังอ่านคัมภีร์เรื่อง: ${name} (เลข ${number})...`;
+    textBox.innerHTML = `<span class="text-amber-400 animate-pulse">🔮 กำลังส่งดวงชะตาให้ ChatGPT วิเคราะห์แบบ Real-time...</span>`;
     
-    try {
-        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        let resultText = "";
+    // หาค่าเลขฐานที่ 4 มาประกอบคำทำนายเพื่อให้ AI ทายแม่นขึ้น
+    let baseNumber = "ไม่ระบุ";
+    const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
+    if (row3Match) {
+        const targetCol = row3Match.getAttribute('data-col');
+        const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
+        if (baseCell) {
+            baseNumber = baseCell.querySelector('.base-num').innerText;
+        }
+    }
 
-        if (type === 'house') {
-            let { data, error } = await supabaseClient
-                .from('house_predictions')
-                .select('prediction_text')
-                .eq('house_name', name)
-                .eq('star_number', number)
-                .maybeSingle();
-            
-            if (error) throw error;
-            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ภพ ${name}] เมื่อตกเป็น [เลข ${number}] ในฐานข้อมูลครับ (รอคุณมาเติมข้อมูลให้ครบ)</span>`;
+    try {
+        // ยิงท่อส่งข้อมูลไปที่ห้องลับหลังบ้านที่เราสร้างไว้
+        const response = await fetch('/api/predict', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                houseName: type === 'house' ? name : 'ฐานกำลัง',
+                starNumber: number,
+                baseNumber: baseNumber
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            titleBox.innerHTML = `🔮 AI พยากรณ์เจาะลึก: ภพ ${name} (ดาวเลข ${number})`;
+            textBox.innerHTML = data.prediction;
         } else {
-            let { data, error } = await supabaseClient
-                .from('base_predictions')
-                .select('prediction_text')
-                .eq('base_number', number)
-                .maybeSingle();
-            
-            if (error) throw error;
-            resultText = data ? data.prediction_text : `<span class="text-amber-500">⚠️ ยังไม่มีข้อมูลคำทำนายของ [ฐานกำลัง ${number}] ในฐานข้อมูลครับ (รอคุณมาเติมข้อมูลให้ครบ)</span>`;
+            throw new Error(data.error || 'เกิดข้อผิดพลาดบางอย่าง');
         }
 
-        titleBox.innerHTML = `🔮 ผลวิเคราะห์ดวงเจาะลึก: ภพ ${name} (ดาวเลข ${number})`;
-        textBox.innerHTML = resultText;
-
     } catch (err) {
-        console.error("Prediction Fetch Error:", err);
-        titleBox.innerHTML = `❌ เกิดข้อผิดพลาดในการดึงคำทำนาย`;
-        textBox.innerHTML = `<span class="text-red-400">Error: ${err.message || err}</span>`;
+        console.error("AI Fetch Error:", err);
+        titleBox.innerHTML = `❌ ระบบ AI ขัดข้องชั่วคราว`;
+        textBox.innerHTML = `<span class="text-red-400">Error: ${err.message}</span>`;
     }
 }
