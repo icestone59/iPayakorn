@@ -17,21 +17,13 @@ async function calculateHoroscope() {
     const birthTimeEl = document.getElementById('birthTime');
     const predBox = document.getElementById('predictionBox');
     
-    if (!solarDateEl || !birthTimeEl) {
-        alert('🚨 ระบบไม่สามารถระบุช่องกรอกข้อมูลในหน้าเว็บได้');
-        return;
-    }
+    if (!solarDateEl || !birthTimeEl) return;
     
     const dateInput = solarDateEl.value;
     const timeInput = birthTimeEl.value;
 
     if (dateInput.length < 10 || !timeInput) {
-        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 24/07/2569) และระบุเวลาเกิดครับ');
-        return;
-    }
-
-    if (typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined' || SUPABASE_URL.includes('ใส่ URL')) {
-        alert('🚨 [ERROR] ไม่พบรหัสเชื่อมต่อฐานข้อมูล โปรดตรวจสอบไฟล์ config.js');
+        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน และระบุเวลาเกิดครับ');
         return;
     }
 
@@ -60,11 +52,10 @@ async function calculateHoroscope() {
         let thaiMonth = calendarData.thai_month_number;
         let thaiYear = calendarData.thai_year_number;
 
-        // คำนวณอายุย่างสถิติโหรไทย
+        // อายุย่าง
         const currentYearTH = new Date().getFullYear() + 543;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-        // แสดงปฏิทินไทย
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
@@ -158,38 +149,20 @@ function handleHighlight(type, number, colIndex) {
     document.querySelectorAll('.fortune-cell').forEach(el => {
         el.classList.remove('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20', 'bg-white/20', 'border-white/50');
     });
-    document.querySelectorAll('.base-label').forEach(el => el.classList.remove('text-white/80'));
-    document.querySelectorAll('.base-num').forEach(el => {
-        el.classList.remove('text-white');
-        el.classList.add('text-amber-300'); 
-    });
 
     if (type === 'house') {
         document.querySelectorAll(`.star-cell[data-star="${number}"]`).forEach(el => {
             el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
-
         const row3Match = document.querySelector(`.star-cell[data-row="3"][data-star="${number}"]`);
         if (row3Match) {
             const targetCol = row3Match.getAttribute('data-col');
             const baseCell = document.querySelector(`.base-cell[data-col="${targetCol}"]`);
-            if (baseCell) {
-                baseCell.classList.add('bg-white/20', 'border-white/50');
-                baseCell.querySelector('.base-label').classList.add('text-white/80');
-                const baseNumEl = baseCell.querySelector('.base-num');
-                baseNumEl.classList.remove('text-amber-300');
-                baseNumEl.classList.add('text-white');
-            }
+            if (baseCell) baseCell.classList.add('bg-white/20', 'border-white/50');
         }
     } else {
         const baseCell = document.querySelector(`.base-cell[data-col="${colIndex}"]`);
-        if (baseCell) {
-            baseCell.classList.add('bg-white/20', 'border-white/50');
-            baseCell.querySelector('.base-label').classList.add('text-white/80');
-            const baseNumEl = baseCell.querySelector('.base-num');
-            baseNumEl.classList.remove('text-amber-300');
-            baseNumEl.classList.add('text-white');
-        }
+        if (baseCell) baseCell.classList.add('bg-white/20', 'border-white/50');
         document.querySelectorAll(`.star-cell[data-col="${colIndex}"]`).forEach(el => {
             el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20');
         });
@@ -225,6 +198,7 @@ async function loadPrediction(type, name, number, colIndex) {
             if (baseCell) targetBaseNumber = Number(baseCell.querySelector('.base-num').innerText);
         }
 
+        // หนึ่งทิศทาง (One-Way Chain) 11 คือ 11 ไม่ชี้มั่ว
         let mirroredStar = undefined;
         if (targetBaseNumber && powerToStar[targetBaseNumber] !== undefined) {
             mirroredStar = powerToStar[targetBaseNumber];
@@ -302,68 +276,6 @@ async function loadPrediction(type, name, number, colIndex) {
     }
 }
 
-// ==========================================
-// 🎯 3. [FIXED] เคลียร์เฉพาะตารางและคำทำนายเก่าเมื่อคลิกช่องรับข้อมูล (ไม่ลบสิ่งที่พิมพ์)
-// ==========================================
-function clearOutputsOnly() {
-    const fortuneTable = document.getElementById('fortuneTable');
-    const infoBox = document.getElementById('lunarInfoBox');
-    const titleBox = document.getElementById('predictionTitle');
-    const textBox = document.getElementById('predictionBox');
-
-    // ล้างเฉพาะพื้นที่แสดงผล ปล่อยให้คุณพิมพ์ตัวเลขได้ตามปกติไม่มีทางหาย
-    if (fortuneTable) fortuneTable.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-sm text-gray-500 font-sans">กำลังรอข้อมูลวันเกิดใหม่...คีย์ข้อมูลแล้วกดคำนวณได้เลยครับ</td></tr>`;
-    if (infoBox) {
-        infoBox.innerHTML = '';
-        infoBox.classList.add('hidden');
-    }
-    if (titleBox) titleBox.innerHTML = '🔮 คำทำนายดวงชะตาของคุณ';
-    if (textBox) textBox.innerHTML = 'ผลวิเคราะห์สายสัมพันธ์ 4 ฐานของชีวิตจะปรากฏตรงนี้หลังจากท่านกดเลือกช่องดวงชะตาด้านบนครับ';
-}
-
-// ==========================================
-// 🚀 4. ระบบตรวจเช็กความพร้อมหน้าจอ (Auto-Initialization)
-// ==========================================
-function initializeApp() {
-    const solarDateInput = document.getElementById('solarDate');
-    const birthTimeInput = document.getElementById('birthTime');
-    const calcBtn = document.getElementById('calculateBtn') || 
-                    document.getElementById('btnCalculate') || 
-                    document.querySelector('button[onclick*="calculateHoroscope"]');
-
-    if (solarDateInput) {
-        solarDateInput.removeEventListener('input', handleDateInput);
-        solarDateInput.addEventListener('input', handleDateInput);
-        
-        // 🎯 แก้จุดตาย: แตะปุ๊บล้างแค่ตารางผลลัพธ์ ไม่ล้างข้อความในช่องอินพุต
-        solarDateInput.removeEventListener('focus', clearOutputsOnly);
-        solarDateInput.addEventListener('focus', clearOutputsOnly);
-    }
-
-    if (birthTimeInput) {
-        birthTimeInput.addEventListener('input', function(e) {
-            let value = e.target.value.replace(/\D/g, '');
-            let formatted = '';
-            if (value.length > 0) {
-                formatted = value.slice(0, 2);
-                if (value.length > 2) {
-                    formatted += ':' + value.slice(2, 4);
-                }
-            }
-            e.target.value = formatted;
-        });
-        
-        // แตะช่องเวลาก็ช่วยเคลียร์เอาต์พุตรอรันดวงใหม่เหมือนกัน
-        birthTimeInput.removeEventListener('focus', clearOutputsOnly);
-        birthTimeInput.addEventListener('focus', clearOutputsOnly);
-    }
-
-    if (calcBtn) {
-        calcBtn.removeEventListener('click', calculateHoroscope);
-        calcBtn.addEventListener('click', calculateHoroscope);
-    }
-}
-
 function handleDateInput(e) {
     let value = e.target.value.replace(/\D/g, ''); 
     let formatted = '';
@@ -379,12 +291,8 @@ function handleDateInput(e) {
     e.target.value = formatted;
 }
 
-window.calculateHoroscope = calculateHoroscope;
-window.selectCell = selectCell;
-window.clearOutputsOnly = clearOutputsOnly;
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initializeApp);
-} else {
-    initializeApp();
+// ผูกฟังก์ชัน Auto-Slash
+const solarDateInput = document.getElementById('solarDate');
+if (solarDateInput) {
+    solarDateInput.addEventListener('input', handleDateInput);
 }

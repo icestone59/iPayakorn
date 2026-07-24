@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ผังดวงชะตาเลข 7 ตัว 4 ฐาน อัจฉริยะ</title>
-    <!-- Tailwind CSS v3 ตัวเสถียรชัวร์ หน้าจอไม่ขาวโพลน -->
+    <title>ผังดวงชะตาเลข 7 ตัว 4 ฐาน</title>
+    <!-- ใช้ Tailwind CSS v3 เสถียร ไม่ขาวโพลน -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .fortune-cell {
@@ -24,7 +24,7 @@
             <p class="text-gray-400 text-sm mt-2 font-light">ระบบถักทอคำทำนายและโยงใยคู่กำลังดาวสะท้อนสองทาง</p>
         </div>
 
-        <!-- INPUT FORM: ดีไซน์และโครงสร้าง Layout เดิมของคุณคู่หู -->
+        <!-- INPUT FORM: Layout ดั้งเดิมของคุณคู่หู -->
         <div class="bg-[#131a26] p-6 rounded-2xl border border-purple-900/30 shadow-2xl mb-6">
             <form id="horoscopeForm" onsubmit="event.preventDefault();" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -36,18 +36,18 @@
                                class="p-2.5 bg-purple-950/20 border border-purple-900/40 rounded-md text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-purple-500 font-sans">
                     </div>
 
-                    <!-- ช่องกรอกเวลาเกิด (Type Text ล็อกความสวยงาม ไม่มีวินาทีติ่ง) -->
+                    <!-- ช่องกรอกเวลาเกิด (กลับไปใช้ช่องเวลาดั้งเดิม ไม่บั๊กแน่นอน) -->
                     <div class="flex flex-col">
-                        <label for="birthTime" class="text-sm font-medium text-gray-300 mb-1">เวลาเกิด (รูปแบบ 24 ชม. เช่น 14:30)</label>
-                        <input type="text" id="birthTime" name="birthTime" required placeholder="ชช:นน (เช่น 10:51)" maxlength="5"
-                               class="p-2.5 bg-purple-950/20 border border-purple-900/40 rounded-md text-white placeholder-gray-600 focus:outline-none focus:ring-1 focus:ring-purple-500 font-sans">
+                        <label for="birthTime" class="text-sm font-medium text-gray-300 mb-1">เวลาเกิด</label>
+                        <input type="time" id="birthTime" name="birthTime" required
+                               class="p-2.5 bg-purple-950/20 border border-purple-900/40 rounded-md text-white focus:outline-none focus:ring-1 focus:ring-purple-500 font-sans">
                     </div>
 
                 </div>
 
                 <!-- ปุ่มกดคำนวณ -->
                 <div class="pt-2">
-                    <button type="button" id="calculateBtn"
+                    <button type="button" onclick="calculateHoroscope()" id="calculateBtn"
                             class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-medium p-3 rounded-md shadow-lg transition duration-200 cursor-pointer text-center">
                         🔮 คำนวณผังดวงชะตา
                     </button>
