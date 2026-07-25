@@ -5,12 +5,12 @@ const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิ�
 const row2Houses = ["ตนุ", "กดุมภะ", "สหัชชะ", "พันธุ", "ปุตตะ", "อริ", "ปัตตนิ"];
 const row3Houses = ["มรณะ", "สุภะ", "กัมมะ", "ลาภะ", "พยายะ", "ทาสา", "ทาสี"];
 
-// ตัวแปรจับคู่กำลังดาวแท้
 const standardPowers = { 1: 6, 2: 15, 3: 8, 4: 17, 5: 19, 6: 21, 7: 10 };
 const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
 
-// 🎯 ฟังก์ชันช่วยเช็กว่าภพนี้เป็นภพเสีย (ทุสถานะ) หรือไม่ เพื่อแจกสีฟอนต์ภาษาไทย
+const thaiDayNames = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
+
 function getHouseTextColor(houseName) {
     const badHouses = ["หินะ", "อริ", "มรณะ", "พยายะ"];
     return badHouses.includes(houseName) ? "text-red-400/80" : "text-gray-400";
@@ -51,6 +51,7 @@ async function calculateHoroscope() {
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        // 1. ดึงข้อมูลดวงเกิดจาก Database
         let { data: calendarData, error: calendarErr } = await supabaseClient
             .from('thai_calendar_lookup')
             .select('*')
@@ -71,18 +72,64 @@ async function calculateHoroscope() {
         const currentYearTH = 2569;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
+        // 🎯 [NEW v1.7.0] ดึงและคำนวณหา "วันเวลาปัจจุบันจร (Transit)"
+        const now = new Date();
+        let nowHours = now.getHours();
+        let nowMinutes = now.getMinutes();
+        
+        // แปลงรูปแบบวันที่ปัจจุบันของฝั่งสากลให้อยู่ในฟอร์แมต ISO YYYY-MM-DD
+        let transDate = new Date(now.getTime());
+        // ตรวจสอบกฎโหราศาสตร์ไทย: หากเวลาปัจจุบันยังไม่ถึง 06:00 น. ให้ถอยหลังปฏิทินไป 1 วัน
+        if (nowHours < 6) {
+            transDate.setDate(transDate.getDate() - 1);
+        }
+        
+        let transISO = `${transDate.getFullYear()}-${String(transDate.getMonth() + 1).padStart(2, '0')}-${String(transDate.getDate()).padStart(2, '0')}`;
+        let currentDayNameStr = thaiDayNames[transDate.getDay()];
+        let currentTimeStr = `${String(nowHours).padStart(2, '0')}:${String(nowMinutes).padStart(2, '0')}`;
+
+        // ทำการคิวรีข้อมูลปฏิทินจันทรคติไทยของ "วันปัจจุบัน (วันนี้)" จาก Supabase
+        let { data: transitCalData } = await supabaseClient
+            .from('thai_calendar_lookup')
+            .select('thai_lunar_text')
+            .eq('solar_date', transISO)
+            .maybeSingle();
+
+        let transitLunarText = (transitCalData && transitCalData.thai_lunar_text) 
+            ? `${currentDayNameStr} ${transitCalData.thai_lunar_text}` 
+            : `${currentDayNameStr} (ไม่พบข้อมูลในระบบ)`;
+
+        // ดึงชื่อวันเกิดโหราศาสตร์มาแปะเพิ่มหน้าข้อความวันเกิดดวงเดิม
+        let birthDayNameStr = thaiDayNames[new Date(yearCE, partsMonth - 1, partsDay).getDay()];
+        const [bHours] = timeInput.split(':').map(Number);
+        if (bHours < 6) {
+            // หากเกิดก่อน 06:00 น. วันเกิดตามชื่อสัปดาห์จะถอยหลังไป 1 วัน
+            let birthDateObj = new Date(yearCE, partsMonth - 1, partsDay);
+            birthDateObj.setDate(birthDateObj.getDate() - 1);
+            birthDayNameStr = thaiDayNames[birthDateObj.getDay()];
+        }
+
+        // แสดงผลในแถบสีทองแยก 2 บรรทัดชัดเจน สวยงามตาม Format เดียวกัน
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
-            infoBox.innerHTML = `📅 <strong>วันเกิดจันทรคติ:</strong> ${calendarData.thai_lunar_text || ""} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี`;
+            infoBox.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span>📅</span>
+                    <span><strong>วันเกิดจันทรคติ:</strong> ${birthDayNameStr} ${calendarData.thai_lunar_text || ""} | <strong>อายุย่าง:</strong> ${currentAgeYang} ปี</span>
+                </div>
+                <div class="flex items-center gap-2 border-t border-amber-500/20 pt-1.5 mt-1.5">
+                    <span>⚡</span>
+                    <span><strong>วันจรปัจจุบัน (Transit):</strong> ${transitLunarText} เวลา ${currentTimeStr} น.</span>
+                </div>
+            `;
         }
 
         let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
         let dayOfWeek = birthDate.getDay(); 
         let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
 
-        const [hours, minutes] = timeInput.split(':').map(Number);
-        if (hours < 6) {
+        if (bHours < 6) {
             thaiDay = thaiDay - 1;
             if (thaiDay === 0) thaiDay = 7;
         }
@@ -148,7 +195,7 @@ async function calculateHoroscope() {
         }
 
         // ==========================================
-        // 🎨 เริ่มเรนเดอร์ตารางและจัดวางสัญลักษณ์มุมขวาบนคู่ขนาน ไม่ทับกัน
+        // 🎨 เรนเดอร์ตารางและจัดวางสัญลักษณ์มุมขวาบนคู่ขนาน ไม่ทับกัน
         // ==========================================
         const tableBody = document.getElementById('fortuneTable');
         if (tableBody) {
@@ -158,7 +205,7 @@ async function calculateHoroscope() {
                     ${row1.map((n, i) => {
                         const hasArrow = (horizontalRow === 1 && horizontalCol === i);
                         const hasTarget = (verticalRow === 1 && verticalCol === i);
-                        const textClass = getHouseTextColor(row1Houses[i]); // เจาะจงสีแดงเบาๆ ให้ภพเสีย
+                        const textClass = getHouseTextColor(row1Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="1" 
                             class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
@@ -177,7 +224,7 @@ async function calculateHoroscope() {
                     ${row2.map((n, i) => {
                         const hasArrow = (horizontalRow === 2 && horizontalCol === i);
                         const hasTarget = (verticalRow === 2 && verticalCol === i);
-                        const textClass = getHouseTextColor(row2Houses[i]); // เจาะจงสีแดงเบาๆ ให้ภพเสีย
+                        const textClass = getHouseTextColor(row2Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="2" 
                             class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
@@ -196,7 +243,7 @@ async function calculateHoroscope() {
                     ${row3.map((n, i) => {
                         const hasArrow = (horizontalRow === 3 && horizontalCol === i);
                         const hasTarget = (verticalRow === 3 && verticalCol === i);
-                        const textClass = getHouseTextColor(row3Houses[i]); // เจาะจงสีแดงเบาๆ ให้ภพเสีย
+                        const textClass = getHouseTextColor(row3Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${i})" data-star="${n}" data-col="${i}" data-row="3" 
                             class="fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
@@ -222,8 +269,6 @@ async function calculateHoroscope() {
             `;
         }
 
-        const activeHouseName = verticalRow === 1 ? row1Houses[verticalCol] : (verticalRow === 2 ? row2Houses[verticalCol] : row3Houses[verticalCol]);
-        const activeStarNum = verticalRow === 1 ? row1[verticalCol] : (verticalRow === 2 ? row2[verticalCol] : row3[verticalCol]);
         selectCell('house', activeHouseName, activeStarNum, verticalCol);
 
     } catch (err) {
