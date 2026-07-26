@@ -11,6 +11,9 @@ const starNames = { 1: "พระอาทิตย์", 2: "พระจัน�
 
 const thaiDayNames = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
 
+let activeHouseName = "ตนุ";
+let activeStarNum = 1;
+
 function getHouseTextColor(houseName) {
     const badHouses = ["หินะ", "อริ", "มรณะ", "พยายะ"];
     return badHouses.includes(houseName) ? "text-red-400/80" : "text-gray-400";
@@ -29,7 +32,7 @@ async function calculateHoroscope() {
         return;
     }
     
-    const dateInput = solarDateEl.value;
+    const dateInput = solarDateEl.value; // ยูสเซอร์กรอก "25/05/2520"
     const timeInput = birthTimeEl.value;
 
     if (dateInput.length < 10 || !timeInput || !timeInput.includes(':')) {
@@ -42,6 +45,7 @@ async function calculateHoroscope() {
         return;
     }
 
+    // 🎯 จัดการฟอร์แมตวันที่ค้นหาให้เป็น ค.ศ. YYYY-MM-DD ตามโครงสร้างไฟล์จริงของคุณคู่หู
     const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
     const yearCE = partsYear - 543;
     const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
@@ -51,7 +55,7 @@ async function calculateHoroscope() {
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        // 1. ดึงข้อมูลดวงเกิดจาก Database
+        // 1. ดึงข้อมูลดวงเกิดจาก Database (ใช้ ค.ศ. YYYY-MM-DD)
         let { data: calendarData, error: calendarErr } = await supabaseClient
             .from('thai_calendar_lookup')
             .select('*')
@@ -65,30 +69,31 @@ async function calculateHoroscope() {
             return;
         }
 
-        let thaiMonth = calendarData.thai_month_number;
-        let thaiYear = calendarData.thai_year_number;
+        // ดึงตัวเลขตรงๆ จากตารางได้เลยเพราะในไฟล์คลีนแล้ว ไม่มีวงเล็บปน
+        let thaiMonth = Number(calendarData.thai_month_number);
+        let thaiYear = Number(calendarData.thai_year_number);
 
         // คำนวณอายุย่างปัจจุบัน (ปี พ.ศ. ปัจจุบัน 2569 - ปี พ.ศ. เกิด + 1)
         const currentYearTH = 2569;
         const currentAgeYang = (currentYearTH - partsYear) + 1;
 
-        // 🎯 [NEW v1.7.0] ดึงและคำนวณหา "วันเวลาปัจจุบันจร (Transit)"
+        // 🎯 ดึงและคำนวณหา "วันเวลาปัจจุบันจร (Transit)"
         const now = new Date();
         let nowHours = now.getHours();
         let nowMinutes = now.getMinutes();
         
-        // แปลงรูปแบบวันที่ปัจจุบันของฝั่งสากลให้อยู่ในฟอร์แมต ISO YYYY-MM-DD
         let transDate = new Date(now.getTime());
-        // ตรวจสอบกฎโหราศาสตร์ไทย: หากเวลาปัจจุบันยังไม่ถึง 06:00 น. ให้ถอยหลังปฏิทินไป 1 วัน
+        // กฎโหราศาสตร์ไทย: หากเวลาปัจจุบันยังไม่ถึง 06:00 น. ให้ถอยหลังปฏิทินไป 1 วัน
         if (nowHours < 6) {
             transDate.setDate(transDate.getDate() - 1);
         }
         
+        // ฟอร์แมตวันจรเป็น ค.ศ. YYYY-MM-DD เพื่อไปคิวรีฐานข้อมูล
         let transISO = `${transDate.getFullYear()}-${String(transDate.getMonth() + 1).padStart(2, '0')}-${String(transDate.getDate()).padStart(2, '0')}`;
         let currentDayNameStr = thaiDayNames[transDate.getDay()];
         let currentTimeStr = `${String(nowHours).padStart(2, '0')}:${String(nowMinutes).padStart(2, '0')}`;
 
-        // ทำการคิวรีข้อมูลปฏิทินจันทรคติไทยของ "วันปัจจุบัน (วันนี้)" จาก Supabase
+        // คิวรีข้อมูลวันปัจจุบันจร (Transit) จากฐานข้อมูล
         let { data: transitCalData } = await supabaseClient
             .from('thai_calendar_lookup')
             .select('thai_lunar_text')
@@ -99,17 +104,16 @@ async function calculateHoroscope() {
             ? `${currentDayNameStr} ${transitCalData.thai_lunar_text}` 
             : `${currentDayNameStr} (ไม่พบข้อมูลในระบบ)`;
 
-        // ดึงชื่อวันเกิดโหราศาสตร์มาแปะเพิ่มหน้าข้อความวันเกิดดวงเดิม
-        let birthDayNameStr = thaiDayNames[new Date(yearCE, partsMonth - 1, partsDay).getDay()];
+        // ดึงชื่อวันเกิดโหราศาสตร์
+        let birthDateObj = new Date(yearCE, partsMonth - 1, partsDay);
         const [bHours] = timeInput.split(':').map(Number);
         if (bHours < 6) {
-            // หากเกิดก่อน 06:00 น. วันเกิดตามชื่อสัปดาห์จะถอยหลังไป 1 วัน
-            let birthDateObj = new Date(yearCE, partsMonth - 1, partsDay);
             birthDateObj.setDate(birthDateObj.getDate() - 1);
-            birthDayNameStr = thaiDayNames[birthDateObj.getDay()];
+            dayOfWeek = birthDateObj.getDay();
         }
+        let birthDayNameStr = thaiDayNames[birthDateObj.getDay()];
 
-        // แสดงผลในแถบสีทองแยก 2 บรรทัดชัดเจน สวยงามตาม Format เดียวกัน
+        // แสดงผลในแถบสีทองแยก 2 บรรทัด ดึงข้อความดิบมาจากคอลัมน์ thai_lunar_text ตรงตัวตามไฟล์
         const infoBox = document.getElementById('lunarInfoBox');
         if (infoBox) {
             infoBox.classList.remove('hidden');
@@ -125,10 +129,9 @@ async function calculateHoroscope() {
             `;
         }
 
-        let birthDate = new Date(yearCE, partsMonth - 1, partsDay);
-        let dayOfWeek = birthDate.getDay(); 
-        let thaiDay = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
-
+        // คำนวณวันขึ้นกระดาน 1-7
+        let baseDayOfWeek = new Date(yearCE, partsMonth - 1, partsDay).getDay(); 
+        let thaiDay = baseDayOfWeek === 0 ? 1 : baseDayOfWeek + 1;
         if (bHours < 6) {
             thaiDay = thaiDay - 1;
             if (thaiDay === 0) thaiDay = 7;
@@ -152,20 +155,15 @@ async function calculateHoroscope() {
             row4.push(row1[i] + row2[i] + row3[i]);
         }
 
-        // ==========================================
-        // 🎯 [วิธีที่ 1] คำนวณพิกัดแนวนอน (ช่องละ 1 ปี วนลูป 21 ภพ)
-        // ==========================================
+        // คำนวณพิกัดดวงชะตา (แนวนอน/แนวดิ่ง)
         let remainderHorizontal = (currentAgeYang - 1) % 21;
         let horizontalRow = Math.floor(remainderHorizontal / 7) + 1;
         let horizontalCol = remainderHorizontal % 7;
 
-        // ==========================================
-        // 🎯 [วิธีที่ 2] คำนวณพิกัดแนวดิ่ง (เสวยอายุสะสมตามกำลังดาว)
-        // ==========================================
         let targetAgeVertical = currentAgeYang;
         let totalCycleMax = 0;
         for(let i=0; i<7; i++) {
-            totalCycleMax += (row1[i] + row2[i] + row3[i]);
+            totalCycleMax += row4[i];
         }
         targetAgeVertical = ((targetAgeVertical - 1) % totalCycleMax) + 1;
 
@@ -174,29 +172,21 @@ async function calculateHoroscope() {
         let verticalRow = 1;
 
         for (let col = 0; col < 7; col++) {
-            let valR1 = row1[col];
-            let valR2 = row2[col];
-            let valR3 = row3[col];
-
-            if (targetAgeVertical > accumulatedAge && targetAgeVertical <= (accumulatedAge + valR1)) {
+            if (targetAgeVertical > accumulatedAge && targetAgeVertical <= (accumulatedAge + row1[col])) {
                 verticalCol = col; verticalRow = 1; break;
             }
-            accumulatedAge += valR1;
-
-            if (targetAgeVertical > accumulatedAge && targetAgeVertical <= (accumulatedAge + valR2)) {
+            accumulatedAge += row1[col];
+            if (targetAgeVertical > accumulatedAge && targetAgeVertical <= (accumulatedAge + row2[col])) {
                 verticalCol = col; verticalRow = 2; break;
             }
-            accumulatedAge += valR2;
-
-            if (targetAgeVertical > accumulatedAge && targetAgeVertical <= (accumulatedAge + valR3)) {
+            accumulatedAge += row2[col];
+            if (targetAgeVertical > accumulatedAge && targetAgeVertical <= (accumulatedAge + row3[col])) {
                 verticalCol = col; verticalRow = 3; break;
             }
-            accumulatedAge += valR3;
+            accumulatedAge += row3[col];
         }
 
-        // ==========================================
-        // 🎨 เรนเดอร์ตารางและจัดวางสัญลักษณ์มุมขวาบนคู่ขนาน ไม่ทับกัน
-        // ==========================================
+        // เรนเดอร์ตารางและจัดวางสัญลักษณ์
         const tableBody = document.getElementById('fortuneTable');
         if (tableBody) {
             tableBody.innerHTML = `
@@ -269,6 +259,8 @@ async function calculateHoroscope() {
             `;
         }
 
+        activeHouseName = row2Houses[verticalCol];
+        activeStarNum = row2[verticalCol];
         selectCell('house', activeHouseName, activeStarNum, verticalCol);
 
     } catch (err) {
