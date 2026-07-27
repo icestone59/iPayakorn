@@ -41,14 +41,20 @@
                            class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
                 </div>
 
-		<!-- เปลี่ยนคำสั่งส่งประมวลผลให้ชี้ไปที่ฟังก์ชันใหม่ -->
-		<button id="calculateBtn" onclick="calculateTransitHoroscope()" class="w-full bg-amber-500 hover:bg-amber-600 text-purple-950 font-bold py-3 px-4 rounded-md shadow-lg transition duration-200">
-    คำนวณดวงชะตา
-		</button>
+                <!-- 🎯 [เพิ่มช่องคีย์วันจร] รองรับระบบเครื่องยนต์ดวงจรยืดหยุ่น -->
+                <div>
+                    <label class="block text-sm text-amber-400/80 mb-1.5 font-medium">วันจรที่ต้องการตรวจเช็ก (พ.ศ.)</label>
+                    <input type="text" id="transitDate" placeholder="เว้นว่างไว้หากต้องการดูวันปัจจุบัน" maxlength="10" 
+                           class="w-full bg-[#0b071e] border border-amber-500/20 rounded-lg p-3 text-amber-300 text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
+                </div>
+
+                <button id="calculateBtn" onclick="calculateTransitHoroscope()" class="w-full bg-amber-500 hover:bg-amber-600 text-purple-950 font-bold py-3 px-4 rounded-md shadow-lg transition duration-200 mt-2">
+                    คำนวณดวงชะตา
+                </button>
             </div>
 
             <!-- ส่วนที่ 2: ตารางแสดงผลดวงชะตา -->
-            <div class="lg:col-span-8 space-y-8">
+            <div class="lg:col-span-8 space-y-6">
                 <div class="bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg">
                     <h2 class="text-xl md:text-2xl font-bold text-amber-300 mb-2 text-center">ผังดวงชะตาเลข 7 ตัว</h2>
                     <p class="text-xs text-gray-400 text-center mb-6">💡 แนะนำ: สามารถคลิกที่ตัวเลขในช่องต่างๆ เพื่อเปิดคำทำนายของภพนั้นๆ ได้เลยครับ</p>
@@ -74,29 +80,40 @@
                     </div>
                 </div>
 
-                <!-- 🎯 [แถบสีทองโฉมใหม่ v1.7.0] แสดงทั้งข้อมูลวันเกิด และ วันเวลาปัจจุบันแบบจันทรคติคู่กัน -->
+                <!-- แสดงข้อมูลวันเกิดและวันจรแบบจันทรคติคู่กัน -->
                 <div id="lunarInfoBox" class="hidden bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl text-amber-300 text-sm md:text-base font-medium text-left space-y-1.5"></div>
 
-                <!-- ส่วนแสดงผลคำทำนายอัจฉริยะ -->
-                <div class="bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg">
-                    <h3 class="text-xl font-bold text-amber-300 mb-3 flex items-center gap-2">
-                        🔮 <span id="predictionTitle">ผลพยากรณ์เจาะลึกจากฐานข้อมูล</span>
-                    </h3>
-                    <div id="predictionBox" class="text-gray-300 text-base md:text-lg bg-[#0b071e] p-5 rounded-lg min-h-[120px] leading-relaxed border border-purple-950">
-                        กรอกข้อมูลวันเกิดแล้วกดปุ่ม "คำนวณดวงชะตา" จากนั้นคลิกเลือกภพที่ต้องการอ่านคำทำนายได้เลยครับ...
+                <!-- 🎯 โซนแท็บสลับคำทำนาย (สไตล์ Mobile-Friendly) -->
+                <div class="space-y-0">
+                    <div class="flex border-b border-purple-500/20 bg-purple-950/20 rounded-t-xl p-1">
+                        <button id="tabStaticBtn" onclick="switchPredictionTab('static')" 
+                            class="flex-1 py-2.5 px-4 text-center text-sm font-bold rounded-lg transition duration-200 text-amber-400 bg-purple-900/40 border border-amber-500/30">
+                            📜 คำทำนายพื้นดวงชะตา
+                        </button>
+                        <button id="tabTransitBtn" onclick="switchPredictionTab('transit')" 
+                            class="flex-1 py-2.5 px-4 text-center text-sm font-medium rounded-lg transition duration-200 text-gray-400 hover:text-white hover:bg-purple-900/20">
+                            ⚡ คำทำนายดวงจรรายวัน
+                        </button>
+                    </div>
+
+                    <!-- 💎 กล่องแสดงผลคำทำนายแบบคลีนชั้นเดียว ไม่ซ้ำซ้อน -->
+                    <div class="bg-[#1f164d] p-6 rounded-b-xl border border-t-0 border-purple-500/20 shadow-lg">
+                        <h3 class="text-xl font-bold text-amber-300 mb-3 flex items-center gap-2">
+                            🔮 <span id="predictionTitle">ผลพยากรณ์เจาะลึกจากฐานข้อมูล</span>
+                        </h3>
+                        <div id="predictionBox" class="text-gray-300 text-base md:text-lg bg-[#0b071e] p-5 rounded-lg min-h-[120px] leading-relaxed border border-purple-950">
+                            กรอกข้อมูลวันเกิดแล้วกดปุ่ม "คำนวณดวงชะตา" จากนั้นคลิกเลือกภพที่ต้องการอ่านคำทำนายได้เลยครับ...
+                        </div>
                     </div>
                 </div>
+
             </div>
         </div>
     </div>
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<!-- 🎯 เพิ่มบรรทัดโหลดไฟล์ระบบดวงจรตรงนี้ -->
 <script src="transit-engine.js"></script>
-
-<!-- ไฟล์รันหน้าบ้านดั้งเดิม -->
 <script src="app.js"></script>
 </body>
 </html>
