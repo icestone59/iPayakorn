@@ -41,9 +41,10 @@
                            class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
                 </div>
 
-                <button onclick="calculateHoroscope()" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-[#0b071e] font-black text-lg py-3.5 px-4 rounded-lg shadow-xl transition duration-200 mt-6 cursor-pointer tracking-wider">
-                    คำนวณดวงชะตา
-                </button>
+		<!-- เปลี่ยนคำสั่งส่งประมวลผลให้ชี้ไปที่ฟังก์ชันใหม่ -->
+		<button id="calculateBtn" onclick="calculateTransitHoroscope()" class="w-full bg-amber-500 hover:bg-amber-600 text-purple-950 font-bold py-3 px-4 rounded-md shadow-lg transition duration-200">
+    คำนวณดวงชะตา
+		</button>
             </div>
 
             <!-- ส่วนที่ 2: ตารางแสดงผลดวงชะตา -->
@@ -89,7 +90,13 @@
         </div>
     </div>
 
-    <script src="config.js"></script>
-    <script src="app.js"></script>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- 🎯 เพิ่มบรรทัดโหลดไฟล์ระบบดวงจรตรงนี้ -->
+<script src="transit-engine.js"></script>
+
+<!-- ไฟล์รันหน้าบ้านดั้งเดิม -->
+<script src="app.js"></script>
 </body>
 </html>
