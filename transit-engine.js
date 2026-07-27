@@ -1,5 +1,5 @@
 // ==========================================================================
-// 🔮 iPayakorn: transit-engine.js (v1.8.0 แก้ไขบั๊ก NaN แถวเดือนและปีสมบูรณ์แบบ)
+// 🔮 iPayakorn: transit-engine.js (v1.8.5 ระบบ Mini Calendar + ฟิกซ์บั๊กเวลา)
 // ==========================================================================
 
 const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิตา", "มาตา", "โภคา", "มัชฌิมา"];
@@ -25,37 +25,35 @@ function getHouseTextColor(houseName) {
     return badHouses.includes(houseName) ? "text-red-400/90" : "text-gray-400";
 }
 
-function getThaiTodayString() {
+// แปลงวันที่วัตถุของ JS ให้เป็นรูปแบบสากล YYYY-MM-DD เพื่อกรอกลงในอินพุตของปฏิทิน
+function getISOTODAY() {
     const today = new Date();
-    const dayName = thaiDayNames[today.getDay()];
-    const d = String(today.getDate()).padStart(2, '0');
+    const y = today.getFullYear();
     const m = String(today.getMonth() + 1).padStart(2, '0');
-    const y = today.getFullYear() + 543;
-    return `${dayName} ${d}/${m}/${y}`;
+    const d = String(today.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
 }
 
-function extractPureDate(inputStr) {
-    const match = inputStr.match(/\d{2}\/\d{2}\/\d{4}/);
-    return match ? match[0] : "";
+// ช่วยจัดการแปลงจาก YYYY-MM-DD (ค.ศ.) ของปฏิทิน -> วันไทยจันทรคติ
+function formatCEToThaiDisplay(yearCE, monthCE, dayCE) {
+    const yearTH = yearCE + 543;
+    return `${String(dayCE).padStart(2, '0')}/${String(monthCE).padStart(2, '0')}/${yearTH}`;
 }
 
-// ฟังก์ชันพิเศษสำหรับดึงค่าคอลัมน์แบบไม่กลัวพิมพ์ชื่อคอลัมน์ขาดหรือเกินในฐานข้อมูล
 function getSafeNumber(obj, keysArray) {
     for (let key of keysArray) {
         if (obj[key] !== undefined && obj[key] !== null) {
-            // ดึงเฉพาะตัวเลขโดดๆ เผื่อกรณีแฝงวงเล็บหรือข้อความพ่วง
             let num = parseInt(String(obj[key]).replace(/\D/g, ''), 10);
             if (!isNaN(num)) return num;
         }
     }
-    // สแกนหาออบเจกต์แบบละเอียดเผื่อชื่อคอลัมน์มีเว้นวรรคตอนท้าย
     for (let rawKey in obj) {
         if (keysArray.some(k => rawKey.trim().startsWith(k))) {
             let num = parseInt(String(obj[rawKey]).replace(/\D/g, ''), 10);
             if (!isNaN(num)) return num;
         }
     }
-    return 1; // ค่าเริ่มต้นหากเกิดข้อผิดพลาดรุนแรง
+    return 1;
 }
 
 async function calculateTransitHoroscope() {
@@ -71,29 +69,29 @@ async function calculateTransitHoroscope() {
     
     const dateInput = solarDateEl.value; 
     const timeInput = birthTimeEl.value;
-    let transitDateRaw = transitDateEl ? transitDateEl.value : "";
-
-    if (!transitDateRaw) {
-        transitDateRaw = getThaiTodayString();
-        if (transitDateEl) transitDateEl.value = transitDateRaw;
+    
+    // ดึงค่าวันที่สากลจาก Mini Calendar (รูปแบบ YYYY-MM-DD)
+    let transitValue = transitDateEl ? transitDateEl.value : "";
+    if (!transitValue) {
+        transitValue = getISOTODAY();
+        if (transitDateEl) transitDateEl.value = transitValue;
     }
 
-    const pureBirthDate = dateInput;
-    const pureTransitDate = extractPureDate(transitDateRaw);
-
-    if (pureBirthDate.length < 10 || !timeInput || !timeInput.includes(':')) {
+    if (dateInput.length < 10 || !timeInput || !timeInput.includes(':')) {
         alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 25/05/2520) และระบุเวลาเกิดครับ');
         return;
     }
 
-    const [partsDay, partsMonth, partsYear] = pureBirthDate.split('/').map(Number);
+    // ประมวลผลดวงเกิด
+    const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
     const yearCE = partsYear - 543;
     const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
     
-    const [tDay, tMonth, tYear] = pureTransitDate.split('/').map(Number);
-    const tYearCE = tYear - 543;
+    // ประมวลผลดวงจรจากค่าอินพุตปฏิทินโดยตรง
+    const [tYearCE, tMonth, tDay] = transitValue.split('-').map(Number);
     const transISO = `${tYearCE}-${String(tMonth).padStart(2, '0')}-${String(tDay).padStart(2, '0')}`;
-    
+    const tYearTH = tYearCE + 543;
+
     if (predBox) predBox.innerHTML = `⏳ ระบบกำลังคำนวณผังดวงดาวและเชื่อมโยงกรรมจร...`;
     
     try {
@@ -119,17 +117,16 @@ async function calculateTransitHoroscope() {
 
         if (transitErr) throw transitErr;
         if (!transitCalData) {
-            if (predBox) predBox.innerHTML = `❌ ไม่พบข้อมูลปฏิทินของวันจรที่ระบุ (${pureTransitDate})`;
+            if (predBox) predBox.innerHTML = `❌ ไม่พบข้อมูลปฏิทินของวันจรที่ระบุ (${formatCEToThaiDisplay(tYearCE, tMonth, tDay)})`;
             return;
         }
 
-        // 🛠️ ดึงข้อมูลแบบ Safe เพื่อขจัดปัญหา NaN จากคอลัมน์ชื่อขาด เกิน หรือมีเว้นวรรค
         let thaiMonth = getSafeNumber(calendarData, ['thai_month_number', 'thai_month_numb']);
         let thaiYear = getSafeNumber(calendarData, ['thai_year_number', 'thai_year_numb']);
         let transMonthNum = getSafeNumber(transitCalData, ['thai_month_number', 'thai_month_numb']);
         let transYearNum = getSafeNumber(transitCalData, ['thai_year_number', 'thai_year_numb']);
 
-        const currentAgeYang = (tYear - partsYear) + 1;
+        const currentAgeYang = (tYearTH - partsYear) + 1;
 
         let baseDayOfWeek = new Date(yearCE, partsMonth - 1, partsDay).getDay(); 
         let thaiDay = baseDayOfWeek === 0 ? 1 : baseDayOfWeek + 1;
@@ -139,7 +136,7 @@ async function calculateTransitHoroscope() {
         let transDayOfWeek = new Date(tYearCE, tMonth - 1, tDay).getDay();
         let thaiTransDay = transDayOfWeek === 0 ? 1 : transDayOfWeek + 1;
         const now = new Date();
-        if (now.getHours() < 6 && pureTransitDate === `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth()+1).padStart(2, '0')}/${now.getFullYear()+543}`) {
+        if (now.getHours() < 6 && transitValue === getISOTODAY()) {
             thaiTransDay = (thaiTransDay - 1 === 0) ? 7 : thaiTransDay - 1;
         }
 
@@ -162,7 +159,7 @@ async function calculateTransitHoroscope() {
         currentDataRow2Trans = generateRow(transMonthNum);
         currentDataRow3Trans = generateRow(transYearNum);
 
-        let currentDayNameStr = thaiDayNames[new Date(tYearCE, tMonth - 1, tDay).getDay()];
+        let currentDayNameStr = thaiDayNames[transDayOfWeek];
         let birthDayNameStr = thaiDayNames[new Date(yearCE, partsMonth - 1, partsDay).getDay()];
         if (bHours < 6) {
             let bDateObj = new Date(yearCE, partsMonth - 1, partsDay);
@@ -180,7 +177,7 @@ async function calculateTransitHoroscope() {
                 </div>
                 <div class="flex items-center gap-2 border-t border-amber-500/20 pt-1.5 mt-1.5">
                     <span>⚡</span>
-                    <span><strong>วันจรที่ตรวจเช็ก (Transit):</strong> ${currentDayNameStr} ${transitCalData.thai_lunar_text || ""}</span>
+                    <span><strong>วันจรที่ตรวจเช็ก (Transit):</strong> ${currentDayNameStr} ${transitCalData.thai_lunar_text || ""} (${formatCEToThaiDisplay(tYearCE, tMonth, tDay)})</span>
                 </div>
             `;
         }
@@ -210,7 +207,6 @@ async function calculateTransitHoroscope() {
         const tableBody = document.getElementById('fortuneTable');
         if (tableBody) {
             tableBody.innerHTML = `
-                <!-- 1. แถววัน -->
                 <tr class="transition">
                     <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">1. แถววัน</td>
                     ${currentDataRow1.map((n, i) => {
@@ -232,14 +228,12 @@ async function calculateTransitHoroscope() {
                         `;
                     }).join('')}
                 </tr>
-
-                <!-- 2. แถวเดือน -->
                 <tr class="transition">
                     <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">2. แถวเดือน</td>
                     ${currentDataRow2.map((n, i) => {
                         const hasArrow = (horizontalRow === 2 && horizontalCol === i);
                         const hasTarget = (verticalRow === 2 && verticalCol === i);
-                        const transStar = currentDataRow2Trans[i]; // ดึงค่าดาวจรแถวเดือน
+                        const transStar = currentDataRow2Trans[i];
                         const textClass = getHouseTextColor(row2Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${transStar}, ${i})" data-star="${n}" data-col="${i}" data-row="2" 
@@ -255,14 +249,12 @@ async function calculateTransitHoroscope() {
                         `;
                     }).join('')}
                 </tr>
-
-                <!-- 3. แถวปี -->
                 <tr class="transition">
                     <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">3. แถวปี</td>
                     ${currentDataRow3.map((n, i) => {
                         const hasArrow = (horizontalRow === 3 && horizontalCol === i);
                         const hasTarget = (verticalRow === 3 && verticalCol === i);
-                        const transStar = currentDataRow3Trans[i]; // ดึงค่าดาวจรแถวปี
+                        const transStar = currentDataRow3Trans[i];
                         const textClass = getHouseTextColor(row3Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${transStar}, ${i})" data-star="${n}" data-col="${i}" data-row="3" 
@@ -278,8 +270,6 @@ async function calculateTransitHoroscope() {
                         `;
                     }).join('')}
                 </tr>
-
-                <!-- 4. ฐานกำลัง -->
                 <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
                     <td class="p-4 text-xs md:text-sm text-amber-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">4. ฐานกำลัง</td>
                     ${currentDataRow4.map((n, i) => `
@@ -497,29 +487,30 @@ function handleDateInput(e) {
     e.target.value = formatted;
 }
 
-// ผูกฟังก์ชันเข้ากับช่องกรอกอินพุตและปุ่ม
+// 🛠️ แก้บั๊กเครื่องยนต์ฟอร์แมตเวลา: จัดรูปแบบให้เติมโคลอน (:) เมื่อพิมพ์ครบ 4 ตัวเลขอัตโนมัติแบบลื่นไหล
+function handleTimeInputEvent(e) {
+    let val = e.target.value.replace(/\D/g, '');
+    if (val.length >= 4) {
+        e.target.value = val.slice(0, 2) + ':' + val.slice(2, 4);
+    } else {
+        e.target.value = val;
+    }
+}
+
 function initTransitEngine() {
     const solarDateInput = document.getElementById('solarDate');
     const birthTimeInput = document.getElementById('birthTime');
     const transitDateInput = document.getElementById('transitDate');
     const calcBtn = document.getElementById('calculateBtn');
 
-    if (solarDateInput) {
-        solarDateInput.removeEventListener('input', handleDateInput);
-        solarDateInput.addEventListener('input', handleDateInput);
-    }
-    if (birthTimeInput) {
-        // ดักเวลา ชช:นน สเต็ปง่ายๆ
-        birthTimeInput.removeEventListener('input', handleTimeInput);
-        birthTimeInput.addEventListener('input', function(e) {
-            let val = e.target.value.replace(/\D/g, '');
-            e.target.value = val.length > 2 ? val.slice(0,2) + ':' + val.slice(2,4) : val;
-        });
-    }
+    if (solarDateInput) solarDateInput.addEventListener('input', handleDateInput);
+    
+    // ผูกลอจิกแก้ไขเติมเวลาโคลอน
+    if (birthTimeInput) birthTimeInput.addEventListener('input', handleTimeInputEvent);
+    
     if (transitDateInput) {
-        transitDateInput.removeEventListener('input', handleDateInput);
-        transitDateInput.addEventListener('input', handleDateInput);
-        transitDateInput.value = getThaiTodayString();
+        // กำหนดปฏิทินย่อยให้ default เป็นวันปัจจุบัน
+        transitDateInput.value = getISOTODAY();
     }
 
     if (calcBtn) {
