@@ -1,6 +1,5 @@
 // ==========================================================================
-// 🔮 iPayakorn: transit-engine.js (v1.9.0 ตัวเต็ม สมบูรณ์แบบทุกฟังก์ชัน)
-// ระบบคำนวณผังดวงเกิดคู่ขนานดวงจร, ระบบล็อก Package Role และแก้ไขบั๊กเวลา/NaN ทั้งหมด
+// 🔮 iPayakorn: transit-engine.js (v2.0.0 เวอร์ชันแยกคำทำนาย 3 หมวด + ฟอร์แมตวันไทย)
 // ==========================================================================
 
 const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิตา", "มาตา", "โภคา", "มัชฌิมา"];
@@ -11,9 +10,8 @@ const powerToStar = { 6: 1, 15: 2, 8: 3, 17: 4, 19: 5, 21: 6, 10: 7 };
 const starNames = { 1: "พระอาทิตย์", 2: "พระจันทร์", 3: "พระอังคาร", 4: "พระพุธ", 5: "พระพฤหัสบดี", 6: "พระศุกร์", 7: "พระเสาร์" };
 const thaiDayNames = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
 
-// --- ตัวแปรควบคุมแอปพลิเคชัน ---
 let currentActiveTab = 'static'; 
-let userSubscriptionRole = 'Gold'; // 🚨 สิทธิ์จำลองเพื่อทดสอบระบบ: 'Free', 'Gold', 'Diamond'
+let userSubscriptionRole = 'Gold'; 
 let activeHouseName = 'ตนุ';
 let activeStarNum = 1;
 let activeTransitStarNum = 1;
@@ -27,7 +25,7 @@ function getHouseTextColor(houseName) {
     return badHouses.includes(houseName) ? "text-red-400/90" : "text-gray-400";
 }
 
-// ฟังก์ชันสร้างวันที่รูปแบบสากล (YYYY-MM-DD) สำหรับปฏิทิน Mini Calendar
+// สร้างรูปแบบวันที่สากล (YYYY-MM-DD) สำหรับปฏิทิน Mini Calendar เบื้องหลัง
 function getISOTODAY() {
     const today = new Date();
     const y = today.getFullYear();
@@ -36,32 +34,23 @@ function getISOTODAY() {
     return `${y}-${m}-${d}`;
 }
 
-// แปลงจาก ค.ศ. (สากล) ไปแสดงผลหน้าจอแถบสีทองเป็น พ.ศ. ของไทย
+// 🎯 ฟังก์ชันแปลงวันที่ ค.ศ. สากล -> แสดงผลในรูปแบบ วัน/เดือน/ปี พ.ศ. หน้าบ้าน
 function formatCEToThaiDisplay(yearCE, monthCE, dayCE) {
     const yearTH = yearCE + 543;
     return `${String(dayCE).padStart(2, '0')}/${String(monthCE).padStart(2, '0')}/${yearTH}`;
 }
 
-// สกัดค่าคอลัมน์จากข้อมูล Supabase ป้องกันปัญหาพิมพ์ผิดเว้นวรรค หรือคอลัมน์ชื่อขาด (NaN ป้องกัน)
+// สกัดค่าตัวเลขจากดาต้าเบสตรง ๆ 
 function getSafeNumber(obj, keysArray) {
     for (let key of keysArray) {
         if (obj[key] !== undefined && obj[key] !== null) {
-            let num = parseInt(String(obj[key]).replace(/\D/g, ''), 10);
-            if (!isNaN(num)) return num;
-        }
-    }
-    for (let rawKey in obj) {
-        if (keysArray.some(k => rawKey.trim().startsWith(k))) {
-            let num = parseInt(String(obj[rawKey]).replace(/\D/g, ''), 10);
+            let num = parseInt(obj[key], 10);
             if (!isNaN(num)) return num;
         }
     }
     return 1;
 }
 
-// ==========================================================================
-// 🔮 คอร์หลัก: ประมวลผลดวงเกิดคู่ขนานดวงจรในปฏิทิน 100 ปี
-// ==========================================================================
 async function calculateTransitHoroscope() {
     const solarDateEl = document.getElementById('solarDate');
     const birthTimeEl = document.getElementById('birthTime');
@@ -73,10 +62,9 @@ async function calculateTransitHoroscope() {
         return;
     }
     
-    const dateInput = solarDateEl.value; // วันเกิดพ.ศ. "25/05/2520"
-    const timeInput = birthTimeEl.value; // เวลาเกิด "10:51"
+    const dateInput = solarDateEl.value; 
+    const timeInput = birthTimeEl.value;
     
-    // ดึงค่าวันที่สากล YYYY-MM-DD จากช่องปฏิทิน Mini Calendar
     let transitValue = transitDateEl ? transitDateEl.value : "";
     if (!transitValue) {
         transitValue = getISOTODAY();
@@ -84,16 +72,14 @@ async function calculateTransitHoroscope() {
     }
 
     if (dateInput.length < 10 || !timeInput || !timeInput.includes(':')) {
-        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. เกิด ให้ครบถ้วน (เช่น 25/05/2520) และระบุเวลาเกิดครับ');
+        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 25/05/2520) และระบุเวลาเกิดครับ');
         return;
     }
 
-    // แปลงฝั่งดวงเกิด (พ.ศ. -> ค.ศ.)
     const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
     const yearCE = partsYear - 543;
     const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
     
-    // แปลงฝั่งดวงจร (ค.ศ. จากปฏิทิน -> ตัวแปรคำนวณ)
     const [tYearCE, tMonth, tDay] = transitValue.split('-').map(Number);
     const transISO = `${tYearCE}-${String(tMonth).padStart(2, '0')}-${String(tDay).padStart(2, '0')}`;
     const tYearTH = tYearCE + 543;
@@ -103,7 +89,6 @@ async function calculateTransitHoroscope() {
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        // ดึงข้อมูลวันเกิดดวงเดิม
         let { data: calendarData, error: calendarErr } = await supabaseClient
             .from('thai_calendar_lookup')
             .select('*')
@@ -116,7 +101,6 @@ async function calculateTransitHoroscope() {
             return;
         }
 
-        // ดึงข้อมูลวันจรปัจจุบันตามจริง
         let { data: transitCalData, error: transitErr } = await supabaseClient
             .from('thai_calendar_lookup')
             .select('*')
@@ -129,25 +113,21 @@ async function calculateTransitHoroscope() {
             return;
         }
 
-        // 🛠️ ป้องกันบั๊ก NaN ด้วยฟังก์ชัน Safe Checking ดึงเดต้าคอลัมน์เดือนและปีอย่างปลอดภัย
-        let thaiMonth = getSafeNumber(calendarData, ['thai_month_number', 'thai_month_numb']);
-        let thaiYear = getSafeNumber(calendarData, ['thai_year_number', 'thai_year_numb']);
-        let transMonthNum = getSafeNumber(transitCalData, ['thai_month_number', 'thai_month_numb']);
-        let transYearNum = getSafeNumber(transitCalData, ['thai_year_number', 'thai_year_numb']);
+        // ดึงตัวเลขจาก Column ตรง ๆ ตาม Database ใหม่ ไม่มีการแปลงใด ๆ ทั้งสิ้น
+        let thaiMonth = getSafeNumber(calendarData, ['thai_month_number']);
+        let thaiYear = getSafeNumber(calendarData, ['thai_year_number']);
+        let transMonthNum = getSafeNumber(transitCalData, ['thai_month_number']);
+        let transYearNum = getSafeNumber(transitCalData, ['thai_year_number']);
 
-        // คำนวณอายุย่าง ณ วันจรที่เช็ก
         const currentAgeYang = (tYearTH - partsYear) + 1;
 
-        // คำนวณฐานวันดวงเกิด (กฎโหราศาสตร์เช้ามืด)
         let baseDayOfWeek = new Date(yearCE, partsMonth - 1, partsDay).getDay(); 
         let thaiDay = baseDayOfWeek === 0 ? 1 : baseDayOfWeek + 1;
         const [bHours] = timeInput.split(':').map(Number);
         if (bHours < 6) thaiDay = (thaiDay - 1 === 0) ? 7 : thaiDay - 1;
 
-        // คำนวณฐานวันดวงจร
         let transDayOfWeek = new Date(tYearCE, tMonth - 1, tDay).getDay();
         let thaiTransDay = transDayOfWeek === 0 ? 1 : transDayOfWeek + 1;
-        const now = new Date();
         if (now.getHours() < 6 && transitValue === getISOTODAY()) {
             thaiTransDay = (thaiTransDay - 1 === 0) ? 7 : thaiTransDay - 1;
         }
@@ -161,7 +141,6 @@ async function calculateTransitHoroscope() {
             return row;
         }
 
-        // เก็บชุดตัวเลขลงกระดาน
         currentDataRow1 = generateRow(thaiDay);    
         currentDataRow2 = generateRow(thaiMonth);  
         currentDataRow3 = generateRow(thaiYear);   
@@ -172,7 +151,6 @@ async function calculateTransitHoroscope() {
         currentDataRow2Trans = generateRow(transMonthNum);
         currentDataRow3Trans = generateRow(transYearNum);
 
-        // แสดงสถิติจันทรคติลงบนแถบทองแยกข้อมูลชัดเจนสวยงาม
         let currentDayNameStr = thaiDayNames[transDayOfWeek];
         let birthDayNameStr = thaiDayNames[new Date(yearCE, partsMonth - 1, partsDay).getDay()];
         if (bHours < 6) {
@@ -196,7 +174,6 @@ async function calculateTransitHoroscope() {
             `;
         }
 
-        // คำนวณพิกัดชี้เป้า 🎯 แนวนอน แขว ดิ่ง
         let remainderHorizontal = (currentAgeYang - 1) % 21;
         let horizontalRow = Math.floor(remainderHorizontal / 7) + 1;
         let horizontalCol = remainderHorizontal % 7;
@@ -219,11 +196,9 @@ async function calculateTransitHoroscope() {
             accumulatedAge += currentDataRow3[col];
         }
 
-        // 🎨 เรนเดอร์ตารางเวอร์ชันขยายขนาดช่องใหญ่ขึ้น ขยายฟอนต์เลขดวงจรมุมซ้ายส้มเหลืองเด่นสง่า
         const tableBody = document.getElementById('fortuneTable');
         if (tableBody) {
             tableBody.innerHTML = `
-                <!-- 1. แถววัน -->
                 <tr class="transition">
                     <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">1. แถววัน</td>
                     ${currentDataRow1.map((n, i) => {
@@ -234,7 +209,6 @@ async function calculateTransitHoroscope() {
                         return `
                         <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${transStar}, ${i})" data-star="${n}" data-col="${i}" data-row="1" 
                             class="relative fortune-cell star-cell cell-btn p-5 md:p-6 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
-                            <!-- สลักตัวเลขดวงจรดวงใหญ่เด่นชัดที่มุมซ้าย (ตัดคำว่าจรออกแล้ว) -->
                             <div class="absolute top-1.5 left-2 text-sm font-extrabold text-amber-400 select-none">${transStar}</div>
                             <div class="absolute top-1.5 right-1.5 flex gap-0.5 items-center text-xs select-none z-10">
                                 ${hasTarget ? '<span class="text-indigo-400">🎯</span>' : ''}
@@ -246,14 +220,12 @@ async function calculateTransitHoroscope() {
                         `;
                     }).join('')}
                 </tr>
-
-                <!-- 2. แถวเดือน -->
                 <tr class="transition">
                     <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">2. แถวเดือน</td>
                     ${currentDataRow2.map((n, i) => {
                         const hasArrow = (horizontalRow === 2 && horizontalCol === i);
                         const hasTarget = (verticalRow === 2 && verticalCol === i);
-                        const transStar = currentDataRow2Trans[i]; // ป้องกัน NaN แถวเดือนเรียบร้อย
+                        const transStar = currentDataRow2Trans[i];
                         const textClass = getHouseTextColor(row2Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${transStar}, ${i})" data-star="${n}" data-col="${i}" data-row="2" 
@@ -269,8 +241,6 @@ async function calculateTransitHoroscope() {
                         `;
                     }).join('')}
                 </tr>
-
-                <!-- 3. แถวปี -->
                 <tr class="transition">
                     <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">3. แถวปี</td>
                     ${currentDataRow3.map((n, i) => {
@@ -292,8 +262,6 @@ async function calculateTransitHoroscope() {
                         `;
                     }).join('')}
                 </tr>
-
-                <!-- 4. ฐานกำลัง -->
                 <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
                     <td class="p-4 text-xs md:text-sm text-amber-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">4. ฐานกำลัง</td>
                     ${currentDataRow4.map((n, i) => `
@@ -312,19 +280,14 @@ async function calculateTransitHoroscope() {
         activeColIndex = verticalCol;
 
         selectCell('house', activeHouseName, activeStarNum, activeTransitStarNum, verticalCol);
-        
-        // ตรวจเช็กสิทธิ์ Role เพื่อควบคุมการล็อกหน้าแท็บ
         checkPackageAccessUI();
 
     } catch (err) {
         console.error(err);
-        alert(`🚨 [ERROR] ไม่สามารถประมวลผลผังดวงชะตาได้`);
+        alert(`🚨 [ERROR] ไม่สามารถคำนวณผังดวงชะตาได้`);
     }
 }
 
-// ==========================================================================
-// 💳 ส่วนควบคุมสิทธิ์การแสดงผลตามสมาชิกระดับ Package Gateway
-// ==========================================================================
 function checkPackageAccessUI() {
     const staticBtn = document.getElementById('tabStaticBtn');
     const transitBtn = document.getElementById('tabTransitBtn');
@@ -345,7 +308,7 @@ function checkPackageAccessUI() {
 
 function switchPredictionTab(tabName) {
     if (tabName === 'transit' && userSubscriptionRole === 'Free') {
-        alert(`🌟 ปลดล็อกดวงจรรายวันไอพยากรณ์! 🌟\n\nฟีเจอร์คำทำนายดวงจรย้ายภพและปฏิทินฤกษ์มงคลเฉพาะบุคคลนี้ สงวนไว้สำหรับระดับ Gold และ Diamond เท่านั้นครับ\n\nสมัครสมาชิกเพียง 99 บาท/เดือน พลิกชีวิตรู้ทันจังหวะชะตาได้ทันที! 🚀`);
+        alert(`🌟 ปลดล็อกดวงจรรายวันไอพยากรณ์! 🌟\n\nฟีเจอร์คำทำนายดวงจรย้ายภพสงวนไว้สำหรับระดับ Gold และ Diamond เท่านั้นครับ\n\nสมัครสมาชิกเพียง 99 บาท/เดือน พลิกชะตารู้ทันวันดีร้ายได้ทันที! 🚀`);
         return;
     }
 
@@ -403,7 +366,7 @@ function handleHighlight(type, number, colIndex) {
 }
 
 // ==========================================================================
-// 📜 ส่วนดึงข้อมูลและประกอบร่างคำทำนาย (Prediction Translation)
+// 📜 คอร์หลักของคำทำนาย (Stitching Engine แยก 3 หมวดหมู่ การงาน การเงิน ความรัก)
 // ==========================================================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
@@ -412,7 +375,7 @@ async function loadPrediction(type, name, number, colIndex) {
 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // ⚡ [คำทำนายดวงจรรายวัน]
+    // ⚡ [ระบบคำทำนายดวงจรรายวัน: สรุปจบเนื้อหาเนื้อเดียวกัน 3 หมวดหมู่ตามภพหลัก]
     if (type === 'transit') {
         titleBox.innerText = `⏳ กำลังอ่านกระแสดวงดาวจรปะทะชะตาชีวิต...`;
         const birthStarName = starNames[number] || `เลข ${number}`;
@@ -428,20 +391,56 @@ async function loadPrediction(type, name, number, colIndex) {
 
             let txtProp = transitProp ? transitProp.prediction_text.replace(/^.*?:\s*/, '') : 'กระแสดวงดาวจรส่งกำลังถึงกันอย่างสงบนิ่ง มุ่งเน้นการตั้งรับและประคองผลลัพธ์ดวงชะตาเดิม';
 
-            titleBox.innerHTML = `⚡ เกณฑ์ดวงจรรายวัน: ภพ ${name} (พลังดาวจรเลข ${activeTransitStarNum})`;
+            titleBox.innerHTML = `⚡ เกณฑ์ดวงจรรายวัน: ภพ ${name} (ดาวจรเลข ${activeTransitStarNum} ชน ดาวเกิดเลข ${number})`;
+            
+            // ลอจิกการ Stitching จัดระเบียบข้อความดวงจรให้ไหลลื่น แตกกลุ่มเป้าหมาย (งาน เงิน รัก) ตามแกนภพ
+            let jobText = "", moneyText = "", loveText = "";
+
+            if (name === "กดุมภะ") {
+                moneyText = `เกิดกระแสหมุนเวียนและแรงผลักดันทางการเงินเด่นชัด มีเกณฑ์ได้เงิน ได้ลาภผล หรือได้รับการสนับสนุนที่ดีจากมิตรสหายหรือเพศหญิง การเจรจาดีลผลประโยชน์ระยะสั้นวันนี้ค่อนข้างลงตัว`;
+                jobText = `ความคล่องตัวหรือข้อตกลงเรื่องเงินทองที่ราบรื่นในวันนี้ จะช่วยหนุนนำให้การประสานงาน ดีลธุรกิจ หรือแผนงานต่าง ๆ ที่ค้างคาเดินหน้าต่อได้อย่างไม่มีอุปสรรค`;
+                loveText = `บรรยากาศความสัมพันธ์มีความสุขสมบูรณ์ ชวนกันใช้เงินซื้อความสุข ของกินของใช้ที่ถูกใจ หรือคนรักให้การดูแลเอาใจใส่คุณเป็นอย่างดี คนโสดมีโอกาสเจอคนสายเปย์เข้ามาอุปถัมภ์`;
+            } else if (name === "กัมมะ") {
+                jobText = `ภารกิจและการงานโดดเด่นมากในเรื่องของการเจรจา ประสานงาน และการเข้าหาผู้ใหญ่ วันนี้แผนงานที่ต้องใช้ความยืดหยุ่นหรือการประนีประนอมสูงจะผ่านพ้นสำเร็จราบรื่น`;
+                moneyText = `การทุ่มเทแรงกายและสร้างผลงานที่โดดเด่นในวันนี้ จะส่งเกณฑ์เหนี่ยวนำให้เกิดช่องทางผลประโยชน์ รายได้เสริม หรือเงินรางวัลพิเศษหลั่งไหลตามเข้ามาในอนาคตอันใกล้`;
+                loveText = `ความตั้งใจและความเหนื่อยในการลุยภารกิจของคุณในวันนี้ จะได้รับการยอมรับและเห็นใจจากคนรัก หุ้นส่วนหรือคู่ครองคอยส่งแรงใจหนุนหลังเต็มที่ ช่วยแบ่งเบาความเครียดได้ดี`;
+            } else if (name === "ปัตตนิ") {
+                loveText = `เกณฑ์ความสัมพันธ์ตกอยู่ในสภาวะที่ต้องระวังความอึดอัดหรือเงียบตึงใส่กัน ต่างคนต่างมีภาระส่วนตัวให้คิดจนอาจทำให้บรรยากาศความรักดูจืดชืด ควรรักษาช่องว่างและให้กำลังใจกัน`;
+                jobText = `ความนิ่งหรือบรรยากาศตึงเครียดรอบตัวในวันนี้ ส่งผลให้คุณหันมาโฟกัสลุยงานหนักขึ้น วันนี้เหมาะแก่การสะสางงานด่วนหรืองานยากที่ต้องอาศัยความอดทนและการเก็บอารมณ์สูง`;
+                moneyText = `ภาระหน้าที่หรือความรับผิดชอบที่เกิดขึ้นในความสัมพันธ์วันนี้ อาจดึงเอาเกณฑ์รายจ่ายก้อนใหญ่ที่หลีกเลี่ยงไม่ได้ออกมาให้จัดการ ควรชะลอการลงทุนที่มีความเสี่ยงสูงไปก่อน`;
+            } else {
+                // Default สำหรับภพอื่น ๆ
+                jobText = `กระแสดาววันนี้ส่งอิทธิพลให้การงานดำเนินไปตามเป้าหมายแบบเรียบง่าย เน้นการประคองตัวและการทำงานร่วมกันเป็นทีม`;
+                moneyText = `รายได้และรายจ่ายหมุนเวียนทรงตัวตามเกณฑ์ปกติ ไม่มีเหตุให้เสียเงินก้อนโต แต่แนะนำให้งดการให้หยิบยืมเงินทองในวันนี้`;
+                loveText = `ความสัมพันธ์ดำเนินไปในทิศทางที่เรียบเฉย ต่างคนต่างทำหน้าที่ของตนเองอย่างมั่นคง คนโสดควรมุ่งเน้นดูแลตัวเองเป็นหลัก`;
+            }
+
             textBox.innerHTML = `
-                <p class="indent-8 text-justify text-gray-300 text-base md:text-lg leading-relaxed">
-                    ในวันนี้ เกณฑ์ดวงดาวจรประมวลผลระบุว่ามี **ดาว${transitStarName} (เลข ${activeTransitStarNum})** โคจรเข้ามาสถิตส่งอิทธิพลทับซ้อนอยู่ในโครงสร้าง **ภพ${name}** ของคุณ (ซึ่งมีดาวตั้งรับเดิมคือดาว${birthStarName} เลข ${number})
-                </p>
-                <p class="indent-8 text-justify text-amber-300/90 text-base md:text-lg leading-relaxed mt-3 pt-3 border-t border-purple-500/10 font-sans">
-                    💡 **แนวโน้มเหตุการณ์จร:** ${txtProp} ขอแนะนำให้ปรับการตั้งรับหรือคว้าโอกาสตามจังหวะดาวประจำวันดวงนี้ครับ
-                </p>
+                <div class="space-y-4 font-sans text-base md:text-lg">
+                    <p class="text-gray-300 leading-relaxed">
+                        ในวันนี้ โครงสร้างพลังงานดวงดาวจรวิเคราะห์ระบุว่ามี **ดาว${transitStarName} (เลข ${activeTransitStarNum})** โคจรเข้ามาสถิตทับซ้อนส่งกำลังปะทะอยู่บน **ภพ${name}** ดั้งเดิมของคุณ (ซึ่งมีดาวตั้งรับคือดาว${birthStarName} เลข ${number}) โดยส่งผลร้อยเรียงเกณฑ์ชะตาชีวิตประจำวันแบบเนื้อเดียวกันดังนี้ครับ:
+                    </p>
+                    <div class="grid grid-cols-1 gap-3.5 pt-2">
+                        <div class="bg-purple-950/40 p-3.5 rounded-lg border border-purple-900/40">
+                            <span class="font-bold text-amber-400">💼 ด้านการงาน:</span> 
+                            <span class="text-gray-300">${jobText}</span>
+                        </div>
+                        <div class="bg-purple-950/40 p-3.5 rounded-lg border border-purple-900/40">
+                            <span class="font-bold text-amber-400">💰 ด้านการเงิน:</span> 
+                            <span class="text-gray-300">${moneyText}</span>
+                        </div>
+                        <div class="bg-purple-950/40 p-3.5 rounded-lg border border-purple-900/40">
+                            <span class="font-bold text-amber-400">❤️ ด้านความรัก:</span> 
+                            <span class="text-gray-300">${loveText}</span>
+                        </div>
+                    </div>
+                </div>
             `;
         } catch (err) { console.error(err); }
         return;
     }
 
-    // 📜 [คำทำนายพื้นดวงชะตาเดิม]
+    // 📜 [ระบบคำทำนายพื้นดวงเดิมดั้งเดิม]
     titleBox.innerText = `⏳ กำลังร้อยเรียงคลังข้อมูลคำทำนายชะตาชีวิต...`;
     let targetStar = number;
     if (type === 'base') {
@@ -521,7 +520,6 @@ function handleDateInput(e) {
     e.target.value = formatted;
 }
 
-// 🛠️ แก้บั๊กเครื่องยนต์ฟอร์แมตเวลา: จัดรูปแบบให้เติมโคลอน (:) อัตโนมัติเมื่อพิมพ์ครบ 4 ตัวเลขทันทีแบบลื่นไหล
 function handleTimeInputEvent(e) {
     let val = e.target.value.replace(/\D/g, '');
     if (val.length >= 4) {
@@ -541,7 +539,6 @@ function initTransitEngine() {
     if (birthTimeInput) birthTimeInput.addEventListener('input', handleTimeInputEvent);
     
     if (transitDateInput) {
-        // บังคับให้หน้าเว็บดึงค่าเริ่มต้นปฏิทิน Mini Calendar เป็นวันปัจจุบันเสมอ
         transitDateInput.value = getISOTODAY();
     }
 
