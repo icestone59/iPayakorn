@@ -1,5 +1,5 @@
 // ==========================================================================
-// 🔮 iPayakorn: transit-engine.js (v2.0.0 เวอร์ชันแยกคำทำนาย 3 หมวด + ฟอร์แมตวันไทย)
+// 🔮 iPayakorn: transit-engine.js (v2.1.0 ซ่อมบั๊กด่วน + แปลงอินพุตจรเป็น พ.ศ. สมบูรณ์)
 // ==========================================================================
 
 const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิตา", "มาตา", "โภคา", "มัชฌิมา"];
@@ -25,22 +25,15 @@ function getHouseTextColor(houseName) {
     return badHouses.includes(houseName) ? "text-red-400/90" : "text-gray-400";
 }
 
-// สร้างรูปแบบวันที่สากล (YYYY-MM-DD) สำหรับปฏิทิน Mini Calendar เบื้องหลัง
-function getISOTODAY() {
+// ฟังก์ชันสร้างข้อความวันที่ปัจจุบัน พ.ศ. สำหรับเซ็ตค่าเริ่มต้นในช่องอินพุต
+function getThaiTodayString() {
     const today = new Date();
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, '0');
     const d = String(today.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+    const m = String(today.getMonth() + 1).padStart(2, '0');
+    const y = today.getFullYear() + 543;
+    return `${d}/${m}/${y}`;
 }
 
-// 🎯 ฟังก์ชันแปลงวันที่ ค.ศ. สากล -> แสดงผลในรูปแบบ วัน/เดือน/ปี พ.ศ. หน้าบ้าน
-function formatCEToThaiDisplay(yearCE, monthCE, dayCE) {
-    const yearTH = yearCE + 543;
-    return `${String(dayCE).padStart(2, '0')}/${String(monthCE).padStart(2, '0')}/${yearTH}`;
-}
-
-// สกัดค่าตัวเลขจากดาต้าเบสตรง ๆ 
 function getSafeNumber(obj, keysArray) {
     for (let key of keysArray) {
         if (obj[key] !== undefined && obj[key] !== null) {
@@ -64,25 +57,27 @@ async function calculateTransitHoroscope() {
     
     const dateInput = solarDateEl.value; 
     const timeInput = birthTimeEl.value;
-    
-    let transitValue = transitDateEl ? transitDateEl.value : "";
-    if (!transitValue) {
-        transitValue = getISOTODAY();
-        if (transitDateEl) transitDateEl.value = transitValue;
+    let transitInput = transitDateEl ? transitDateEl.value : "";
+
+    if (!transitInput) {
+        transitInput = getThaiTodayString();
+        if (transitDateEl) transitDateEl.value = transitInput;
     }
 
-    if (dateInput.length < 10 || !timeInput || !timeInput.includes(':')) {
+    if (dateInput.length < 10 || !timeInput || !timeInput.includes(':') || transitInput.length < 10) {
         alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 25/05/2520) และระบุเวลาเกิดครับ');
         return;
     }
 
+    // แปลงวันเกิด (พ.ศ. -> ค.ศ. ISO)
     const [partsDay, partsMonth, partsYear] = dateInput.split('/').map(Number);
     const yearCE = partsYear - 543;
     const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
     
-    const [tYearCE, tMonth, tDay] = transitValue.split('-').map(Number);
+    // แปลงวันจร (พ.ศ. -> ค.ศ. ISO) ตามโครงสร้างสากล
+    const [tDay, tMonth, tYear] = transitInput.split('/').map(Number);
+    const tYearCE = tYear - 543;
     const transISO = `${tYearCE}-${String(tMonth).padStart(2, '0')}-${String(tDay).padStart(2, '0')}`;
-    const tYearTH = tYearCE + 543;
 
     if (predBox) predBox.innerHTML = `⏳ ระบบกำลังคำนวณผังดวงดาวและเชื่อมโยงกรรมจร...`;
     
@@ -109,17 +104,16 @@ async function calculateTransitHoroscope() {
 
         if (transitErr) throw transitErr;
         if (!transitCalData) {
-            if (predBox) predBox.innerHTML = `❌ ไม่พบข้อมูลปฏิทินของวันจรที่ระบุ (${formatCEToThaiDisplay(tYearCE, tMonth, tDay)})`;
+            if (predBox) predBox.innerHTML = `❌ ไม่พบข้อมูลปฏิทินของวันจรที่ระบุ (${transitInput})`;
             return;
         }
 
-        // ดึงตัวเลขจาก Column ตรง ๆ ตาม Database ใหม่ ไม่มีการแปลงใด ๆ ทั้งสิ้น
         let thaiMonth = getSafeNumber(calendarData, ['thai_month_number']);
         let thaiYear = getSafeNumber(calendarData, ['thai_year_number']);
         let transMonthNum = getSafeNumber(transitCalData, ['thai_month_number']);
         let transYearNum = getSafeNumber(transitCalData, ['thai_year_number']);
 
-        const currentAgeYang = (tYearTH - partsYear) + 1;
+        const currentAgeYang = (tYear - partsYear) + 1;
 
         let baseDayOfWeek = new Date(yearCE, partsMonth - 1, partsDay).getDay(); 
         let thaiDay = baseDayOfWeek === 0 ? 1 : baseDayOfWeek + 1;
@@ -128,7 +122,10 @@ async function calculateTransitHoroscope() {
 
         let transDayOfWeek = new Date(tYearCE, tMonth - 1, tDay).getDay();
         let thaiTransDay = transDayOfWeek === 0 ? 1 : transDayOfWeek + 1;
-        if (now.getHours() < 6 && transitValue === getISOTODAY()) {
+        
+        // 🛠️ ซ่อมบั๊กตัวแปร now หาย แก้ไขให้เรียกใช้งานได้ปลอดภัย
+        const nowObj = new Date();
+        if (nowObj.getHours() < 6 && transitInput === getThaiTodayString()) {
             thaiTransDay = (thaiTransDay - 1 === 0) ? 7 : thaiTransDay - 1;
         }
 
@@ -169,7 +166,7 @@ async function calculateTransitHoroscope() {
                 </div>
                 <div class="flex items-center gap-2 border-t border-amber-500/20 pt-1.5 mt-1.5">
                     <span>⚡</span>
-                    <span><strong>วันจรที่ตรวจเช็ก (Transit):</strong> ${currentDayNameStr} ${transitCalData.thai_lunar_text || ""} (${formatCEToThaiDisplay(tYearCE, tMonth, tDay)})</span>
+                    <span><strong>วันจรที่ตรวจเช็ก (Transit):</strong> ${currentDayNameStr} ${transitCalData.thai_lunar_text || ""} (${transitInput})</span>
                 </div>
             `;
         }
@@ -365,9 +362,6 @@ function handleHighlight(type, number, colIndex) {
     }
 }
 
-// ==========================================================================
-// 📜 คอร์หลักของคำทำนาย (Stitching Engine แยก 3 หมวดหมู่ การงาน การเงิน ความรัก)
-// ==========================================================================
 async function loadPrediction(type, name, number, colIndex) {
     const titleBox = document.getElementById('predictionTitle');
     const textBox = document.getElementById('predictionBox');
@@ -375,7 +369,6 @@ async function loadPrediction(type, name, number, colIndex) {
 
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    // ⚡ [ระบบคำทำนายดวงจรรายวัน: สรุปจบเนื้อหาเนื้อเดียวกัน 3 หมวดหมู่ตามภพหลัก]
     if (type === 'transit') {
         titleBox.innerText = `⏳ กำลังอ่านกระแสดวงดาวจรปะทะชะตาชีวิต...`;
         const birthStarName = starNames[number] || `เลข ${number}`;
@@ -389,11 +382,8 @@ async function loadPrediction(type, name, number, colIndex) {
                 .eq('star_number', activeTransitStarNum)
                 .maybeSingle();
 
-            let txtProp = transitProp ? transitProp.prediction_text.replace(/^.*?:\s*/, '') : 'กระแสดวงดาวจรส่งกำลังถึงกันอย่างสงบนิ่ง มุ่งเน้นการตั้งรับและประคองผลลัพธ์ดวงชะตาเดิม';
-
             titleBox.innerHTML = `⚡ เกณฑ์ดวงจรรายวัน: ภพ ${name} (ดาวจรเลข ${activeTransitStarNum} ชน ดาวเกิดเลข ${number})`;
             
-            // ลอจิกการ Stitching จัดระเบียบข้อความดวงจรให้ไหลลื่น แตกกลุ่มเป้าหมาย (งาน เงิน รัก) ตามแกนภพ
             let jobText = "", moneyText = "", loveText = "";
 
             if (name === "กดุมภะ") {
@@ -409,7 +399,6 @@ async function loadPrediction(type, name, number, colIndex) {
                 jobText = `ความนิ่งหรือบรรยากาศตึงเครียดรอบตัวในวันนี้ ส่งผลให้คุณหันมาโฟกัสลุยงานหนักขึ้น วันนี้เหมาะแก่การสะสางงานด่วนหรืองานยากที่ต้องอาศัยความอดทนและการเก็บอารมณ์สูง`;
                 moneyText = `ภาระหน้าที่หรือความรับผิดชอบที่เกิดขึ้นในความสัมพันธ์วันนี้ อาจดึงเอาเกณฑ์รายจ่ายก้อนใหญ่ที่หลีกเลี่ยงไม่ได้ออกมาให้จัดการ ควรชะลอการลงทุนที่มีความเสี่ยงสูงไปก่อน`;
             } else {
-                // Default สำหรับภพอื่น ๆ
                 jobText = `กระแสดาววันนี้ส่งอิทธิพลให้การงานดำเนินไปตามเป้าหมายแบบเรียบง่าย เน้นการประคองตัวและการทำงานร่วมกันเป็นทีม`;
                 moneyText = `รายได้และรายจ่ายหมุนเวียนทรงตัวตามเกณฑ์ปกติ ไม่มีเหตุให้เสียเงินก้อนโต แต่แนะนำให้งดการให้หยิบยืมเงินทองในวันนี้`;
                 loveText = `ความสัมพันธ์ดำเนินไปในทิศทางที่เรียบเฉย ต่างคนต่างทำหน้าที่ของตนเองอย่างมั่นคง คนโสดควรมุ่งเน้นดูแลตัวเองเป็นหลัก`;
@@ -440,7 +429,6 @@ async function loadPrediction(type, name, number, colIndex) {
         return;
     }
 
-    // 📜 [ระบบคำทำนายพื้นดวงเดิมดั้งเดิม]
     titleBox.innerText = `⏳ กำลังร้อยเรียงคลังข้อมูลคำทำนายชะตาชีวิต...`;
     let targetStar = number;
     if (type === 'base') {
@@ -537,9 +525,9 @@ function initTransitEngine() {
 
     if (solarDateInput) solarDateInput.addEventListener('input', handleDateInput);
     if (birthTimeInput) birthTimeInput.addEventListener('input', handleTimeInputEvent);
-    
     if (transitDateInput) {
-        transitDateInput.value = getISOTODAY();
+        transitDateInput.addEventListener('input', handleDateInput);
+        transitDateInput.value = getThaiTodayString();
     }
 
     if (calcBtn) {
