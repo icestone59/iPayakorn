@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iPAYAKORN - เลข 7 ตัว 4 ฐาน (v1.7.0)</title>
+    <title>iPAYAKORN - เลข 7 ตัว 4 ฐาน (v1.8.5)</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
@@ -25,28 +25,29 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
             
-            <!-- ส่วนที่ 1: ฟอร์มกรอกข้อมูล -->
+            <!-- ส่วนที่ 1: ฟอร์มกรอกข้อมูล (แยกช่องวันเกิด และ ช่องวันจร ปฏิทิน Mini Calendar ชัดเจน) -->
             <div class="lg:col-span-4 space-y-5 bg-[#1f164d] p-6 rounded-xl border border-purple-500/20 shadow-lg text-base">
                 <h2 class="text-xl md:text-2xl font-bold text-amber-300 mb-4 border-b border-purple-500/30 pb-2">ข้อมูลวันเกิด</h2>
                 
-<!-- 🎯 ปรับให้เป็นอินพุตประเภทวันที่ เพื่อเรียกใช้อินเทอร์เฟซ Mini Calendar ของระบบมือถือ/เบราว์เซอร์ -->
-<div>
-    <label class="block text-sm text-amber-400/80 mb-1.5 font-medium">วันจรที่ต้องการตรวจเช็ก (พ.ศ.)</label>
-    <input type="date" id="transitDate" 
-           class="w-full bg-[#0b071e] border border-amber-500/20 rounded-lg p-3 text-amber-300 text-base focus:outline-none focus:border-amber-400 text-center uppercase">
-</div>
+                <!-- ช่องกรอกวันเกิดดวงเดิม -->
+                <div>
+                    <label class="block text-sm text-gray-400 mb-1.5 font-medium">วันเกิด (วัน/เดือน/ปี พ.ศ.)</label>
+                    <input type="text" id="solarDate" placeholder="วว/ดด/ปปปป เช่น 25/05/2520" maxlength="10" required 
+                           class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
+                </div>
 
+                <!-- ช่องกรอกเวลาเกิด -->
                 <div>
                     <label class="block text-sm text-gray-400 mb-1.5 font-medium">เวลาเกิด (ตกฟาก)</label>
                     <input type="text" id="birthTime" placeholder="ชช:นน เช่น 10:51" maxlength="5" required 
                            class="w-full bg-[#0b071e] border border-gray-600 rounded-lg p-3 text-white text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
                 </div>
 
-                <!-- 🎯 [เพิ่มช่องคีย์วันจร] รองรับระบบเครื่องยนต์ดวงจรยืดหยุ่น -->
+                <!-- ช่องเลือกวันจรตรวจเช็กดวงชะตา (Mini Calendar) -->
                 <div>
-                    <label class="block text-sm text-amber-400/80 mb-1.5 font-medium">วันจรที่ต้องการตรวจเช็ก (พ.ศ.)</label>
-                    <input type="text" id="transitDate" placeholder="เว้นว่างไว้หากต้องการดูวันปัจจุบัน" maxlength="10" 
-                           class="w-full bg-[#0b071e] border border-amber-500/20 rounded-lg p-3 text-amber-300 text-base focus:outline-none focus:border-amber-400 text-center tracking-widest">
+                    <label class="block text-sm text-amber-400/80 mb-1.5 font-medium">วันจรที่ต้องการตรวจเช็ก</label>
+                    <input type="date" id="transitDate" required
+                           class="w-full bg-[#0b071e] border border-amber-500/20 rounded-lg p-3 text-amber-300 text-base focus:outline-none focus:border-amber-400 text-center uppercase">
                 </div>
 
                 <button id="calculateBtn" onclick="calculateTransitHoroscope()" class="w-full bg-amber-500 hover:bg-amber-600 text-purple-950 font-bold py-3 px-4 rounded-md shadow-lg transition duration-200 mt-2">
@@ -64,7 +65,7 @@
                         <table class="w-full text-center border-collapse">
                             <thead>
                                 <tr class="text-amber-400/80 text-xs md:text-sm border-b border-purple-500/40 font-bold">
-                                    <th class="p-3 text-left w-24">ฐาน / ภพ</th>
+                                    <th class="p-3 text-left w-28 border-r border-purple-500/10">ฐาน / ภพ</th>
                                     <th class="p-3">1</th>
                                     <th class="p-3">2</th>
                                     <th class="p-3">3</th>
@@ -81,10 +82,10 @@
                     </div>
                 </div>
 
-                <!-- แสดงข้อมูลวันเกิดและวันจรแบบจันทรคติคู่กัน -->
+                <!-- แถบสีทอง แสดงรายละเอียดปฏิทินจันทรคติดวงเกิด และ ดวงจรรายวัน -->
                 <div id="lunarInfoBox" class="hidden bg-amber-500/10 border border-amber-500/30 p-4 rounded-xl text-amber-300 text-sm md:text-base font-medium text-left space-y-1.5"></div>
 
-                <!-- 🎯 โซนแท็บสลับคำทำนาย (สไตล์ Mobile-Friendly) -->
+                <!-- โซนแท็บสลับคำทำนายเพื่อประหยัดพื้นที่บนมือถือ (Mobile-Friendly Tab UI) -->
                 <div class="space-y-0">
                     <div class="flex border-b border-purple-500/20 bg-purple-950/20 rounded-t-xl p-1">
                         <button id="tabStaticBtn" onclick="switchPredictionTab('static')" 
@@ -97,7 +98,7 @@
                         </button>
                     </div>
 
-                    <!-- 💎 กล่องแสดงผลคำทำนายแบบคลีนชั้นเดียว ไม่ซ้ำซ้อน -->
+                    <!-- กล่องกระดานแสดงผลข้อความพยากรณ์เจาะลึกแบบคลีนชั้นเดียว ไม่ซ้ำซ้อน -->
                     <div class="bg-[#1f164d] p-6 rounded-b-xl border border-t-0 border-purple-500/20 shadow-lg">
                         <h3 class="text-xl font-bold text-amber-300 mb-3 flex items-center gap-2">
                             🔮 <span id="predictionTitle">ผลพยากรณ์เจาะลึกจากฐานข้อมูล</span>
@@ -114,7 +115,6 @@
 
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- โหลดไฟล์คอร์หลักตัวเดียวจบ -->
 <script src="transit-engine.js"></script>
 </body>
 </html>
