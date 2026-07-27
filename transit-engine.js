@@ -1,5 +1,5 @@
 // ==========================================================================
-// 🔮 iPayakorn: transit-engine.js (เวอร์ชัน v1.7.5 แก้ไขบั๊กอินพุตสแลช + วันจร Default)
+// 🔮 iPayakorn: transit-engine.js (v1.7.8 ปรับขนาดผังดวง แก้ไขบั๊กแถวเดือน NaN)
 // ==========================================================================
 
 const row1Houses = ["อัตตะ", "หินะ", "ธนัง", "ปิตา", "มาตา", "โภคา", "มัชฌิมา"];
@@ -11,7 +11,7 @@ const starNames = { 1: "พระอาทิตย์", 2: "พระจัน�
 const thaiDayNames = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
 
 let currentActiveTab = 'static'; 
-let userSubscriptionRole = 'Gold'; // ลองสลับสิทธิ์ได้ที่นี่ 'Free', 'Gold', 'Diamond'
+let userSubscriptionRole = 'Gold'; 
 let activeHouseName = 'ตนุ';
 let activeStarNum = 1;
 let activeTransitStarNum = 1;
@@ -22,10 +22,9 @@ let currentDataRow1Trans = [], currentDataRow2Trans = [], currentDataRow3Trans =
 
 function getHouseTextColor(houseName) {
     const badHouses = ["หินะ", "อริ", "มรณะ", "พยายะ"];
-    return badHouses.includes(houseName) ? "text-red-400/80" : "text-gray-400";
+    return badHouses.includes(houseName) ? "text-red-400/90" : "text-gray-400";
 }
 
-// ฟังก์ชันดึงวันจรปัจจุบันฟอร์แมตภาษาไทย (เช่น วันจันทร์ 27/07/2569)
 function getThaiTodayString() {
     const today = new Date();
     const dayName = thaiDayNames[today.getDay()];
@@ -35,7 +34,6 @@ function getThaiTodayString() {
     return `${dayName} ${d}/${m}/${y}`;
 }
 
-// ฟังก์ชันสกัดเอาเฉพาะส่วนที่เป็นตัวเลขวันที่ DD/MM/YYYY มาใช้งานคำนวณ
 function extractPureDate(inputStr) {
     const match = inputStr.match(/\d{2}\/\d{2}\/\d{4}/);
     return match ? match[0] : "";
@@ -56,7 +54,6 @@ async function calculateTransitHoroscope() {
     const timeInput = birthTimeEl.value;
     let transitDateRaw = transitDateEl ? transitDateEl.value : "";
 
-    // ถ้าช่องวันจรว่างเปล่า ให้แปลงใช้วันปัจจุบันอัตโนมัติ
     if (!transitDateRaw) {
         transitDateRaw = getThaiTodayString();
         if (transitDateEl) transitDateEl.value = transitDateRaw;
@@ -66,21 +63,14 @@ async function calculateTransitHoroscope() {
     const pureTransitDate = extractPureDate(transitDateRaw);
 
     if (pureBirthDate.length < 10 || !timeInput || !timeInput.includes(':')) {
-        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 25/05/2520) คับ');
+        alert('กรุณากรอก วัน/เดือน/ปี พ.ศ. ให้ครบถ้วน (เช่น 25/05/2520) และระบุเวลาเกิดครับ');
         return;
     }
 
-    if (!pureTransitDate) {
-        alert('รูปแบบวันจรไม่ถูกต้อง กรุณาระบุในรูปแบบ วว/ดด/ปปปป');
-        return;
-    }
-
-    // แปลงข้อมูลดวงเกิดเป็น ค.ศ.
     const [partsDay, partsMonth, partsYear] = pureBirthDate.split('/').map(Number);
     const yearCE = partsYear - 543;
     const formattedISO = `${yearCE}-${String(partsMonth).padStart(2, '0')}-${String(partsDay).padStart(2, '0')}`;
     
-    // แปลงข้อมูลดวงจรเป็น ค.ศ.
     const [tDay, tMonth, tYear] = pureTransitDate.split('/').map(Number);
     const tYearCE = tYear - 543;
     const transISO = `${tYearCE}-${String(tMonth).padStart(2, '0')}-${String(tDay).padStart(2, '0')}`;
@@ -90,7 +80,6 @@ async function calculateTransitHoroscope() {
     try {
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        // ดึงดวงเกิด
         let { data: calendarData, error: calendarErr } = await supabaseClient
             .from('thai_calendar_lookup')
             .select('*')
@@ -103,7 +92,6 @@ async function calculateTransitHoroscope() {
             return;
         }
 
-        // ดึงดวงจร
         let { data: transitCalData, error: transitErr } = await supabaseClient
             .from('thai_calendar_lookup')
             .select('*')
@@ -116,9 +104,10 @@ async function calculateTransitHoroscope() {
             return;
         }
 
-        let thaiMonth = Number(calendarData.thai_month_number);
+        // 🛠️ แก้ไขจุด NaN: สแกนดึงข้อมูลเผื่อหัวคอลัมน์ใน CSV โดนตัดคำเหลือ thai_month_numb
+        let thaiMonth = Number(calendarData.thai_month_number || calendarData.thai_month_numb);
         let thaiYear = Number(calendarData.thai_year_number);
-        let transMonthNum = Number(transitCalData.thai_month_number);
+        let transMonthNum = Number(transitCalData.thai_month_number || transitCalData.thai_month_numb);
         let transYearNum = Number(transitCalData.thai_year_number);
 
         const currentAgeYang = (tYear - partsYear) + 1;
@@ -199,8 +188,9 @@ async function calculateTransitHoroscope() {
         const tableBody = document.getElementById('fortuneTable');
         if (tableBody) {
             tableBody.innerHTML = `
+                <!-- 1. แถววัน -->
                 <tr class="transition">
-                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">1. แถววัน</td>
+                    <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">1. แถววัน</td>
                     ${currentDataRow1.map((n, i) => {
                         const hasArrow = (horizontalRow === 1 && horizontalCol === i);
                         const hasTarget = (verticalRow === 1 && verticalCol === i);
@@ -208,20 +198,26 @@ async function calculateTransitHoroscope() {
                         const textClass = getHouseTextColor(row1Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row1Houses[i]}', ${n}, ${transStar}, ${i})" data-star="${n}" data-col="${i}" data-row="1" 
-                            class="relative fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
-                            <div class="absolute top-1 left-1.5 text-[10px] font-bold text-amber-400/90 select-none"><sub>จร</sub>${transStar}</div>
-                            <div class="absolute top-1 right-1 flex gap-0.5 items-center text-[9px] select-none z-10">
+                            class="relative fortune-cell star-cell cell-btn p-5 md:p-6 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
+                            <!-- 🛠️ ตัดคำว่าจรออก ขยายขนาดฟอนต์ของเลขจรขึ้นเป็น text-sm และเปลี่ยนสีส้มเด่นชัด -->
+                            <div class="absolute top-1.5 left-2 text-sm font-extrabold text-amber-400 select-none">
+                                ${transStar}
+                            </div>
+                            <div class="absolute top-1.5 right-1.5 flex gap-0.5 items-center text-xs select-none z-10">
                                 ${hasTarget ? '<span class="text-indigo-400">🎯</span>' : ''}
                                 ${hasArrow ? '<span class="text-amber-400">➡️</span>' : ''}
                             </div>
-                            <div class="text-[10px] md:text-xs font-sans mt-2 ${textClass}">${row1Houses[i]}</div>
-                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                            <div class="text-[11px] md:text-sm font-sans mt-3 mb-1 font-medium ${textClass}">${row1Houses[i]}</div>
+                            <!-- 🛠️ เพิ่มขนาดช่องตัวเลขดวงเกิดใหญ่ขึ้นเป็น text-xl ถึง text-3xl -->
+                            <div class="text-xl md:text-3xl font-black text-white">${n}</div>
                         </td>
                         `;
                     }).join('')}
                 </tr>
+
+                <!-- 2. แถวเดือน -->
                 <tr class="transition">
-                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">2. แถวเดือน</td>
+                    <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">2. แถวเดือน</td>
                     ${currentDataRow2.map((n, i) => {
                         const hasArrow = (horizontalRow === 2 && horizontalCol === i);
                         const hasTarget = (verticalRow === 2 && verticalCol === i);
@@ -229,20 +225,24 @@ async function calculateTransitHoroscope() {
                         const textClass = getHouseTextColor(row2Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row2Houses[i]}', ${n}, ${transStar}, ${i})" data-star="${n}" data-col="${i}" data-row="2" 
-                            class="relative fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
-                            <div class="absolute top-1 left-1.5 text-[10px] font-bold text-amber-400/90 select-none"><sub>จร</sub>${transStar}</div>
-                            <div class="absolute top-1 right-1 flex gap-0.5 items-center text-[9px] select-none z-10">
+                            class="relative fortune-cell star-cell cell-btn p-5 md:p-6 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
+                            <div class="absolute top-1.5 left-2 text-sm font-extrabold text-amber-400 select-none">
+                                ${transStar}
+                            </div>
+                            <div class="absolute top-1.5 right-1.5 flex gap-0.5 items-center text-xs select-none z-10">
                                 ${hasTarget ? '<span class="text-indigo-400">🎯</span>' : ''}
                                 ${hasArrow ? '<span class="text-amber-400">➡️</span>' : ''}
                             </div>
-                            <div class="text-[10px] md:text-xs font-sans mt-2 ${textClass}">${row2Houses[i]}</div>
-                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                            <div class="text-[11px] md:text-sm font-sans mt-3 mb-1 font-medium ${textClass}">${row2Houses[i]}</div>
+                            <div class="text-xl md:text-3xl font-black text-white">${n}</div>
                         </td>
                         `;
                     }).join('')}
                 </tr>
+
+                <!-- 3. แถวปี -->
                 <tr class="transition">
-                    <td class="p-3 text-xs md:text-sm text-gray-400 text-left font-medium font-sans">3. แถวปี</td>
+                    <td class="p-4 text-xs md:text-sm text-gray-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">3. แถวปี</td>
                     ${currentDataRow3.map((n, i) => {
                         const hasArrow = (horizontalRow === 3 && horizontalCol === i);
                         const hasTarget = (verticalRow === 3 && verticalCol === i);
@@ -250,24 +250,28 @@ async function calculateTransitHoroscope() {
                         const textClass = getHouseTextColor(row3Houses[i]);
                         return `
                         <td onclick="selectCell('house', '${row3Houses[i]}', ${n}, ${transStar}, ${i})" data-star="${n}" data-col="${i}" data-row="3" 
-                            class="relative fortune-cell star-cell cell-btn p-3 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
-                            <div class="absolute top-1 left-1.5 text-[10px] font-bold text-amber-400/90 select-none"><sub>จร</sub>${transStar}</div>
-                            <div class="absolute top-1 right-1 flex gap-0.5 items-center text-[9px] select-none z-10">
+                            class="relative fortune-cell star-cell cell-btn p-5 md:p-6 bg-purple-950/20 rounded-md border border-purple-900/10 cursor-pointer ${hasTarget ? 'bg-indigo-950/40 ring-1 ring-indigo-500/30' : ''}">
+                            <div class="absolute top-1.5 left-2 text-sm font-extrabold text-amber-400 select-none">
+                                ${transStar}
+                            </div>
+                            <div class="absolute top-1.5 right-1.5 flex gap-0.5 items-center text-xs select-none z-10">
                                 ${hasTarget ? '<span class="text-indigo-400">🎯</span>' : ''}
                                 ${hasArrow ? '<span class="text-amber-400">➡️</span>' : ''}
                             </div>
-                            <div class="text-[10px] md:text-xs font-sans mt-2 ${textClass}">${row3Houses[i]}</div>
-                            <div class="text-lg md:text-2xl font-black text-white">${n}</div>
+                            <div class="text-[11px] md:text-sm font-sans mt-3 mb-1 font-medium ${textClass}">${row3Houses[i]}</div>
+                            <div class="text-xl md:text-3xl font-black text-white">${n}</div>
                         </td>
                         `;
                     }).join('')}
                 </tr>
+
+                <!-- 4. ฐานกำลัง -->
                 <tr class="bg-amber-500/5 border-t-2 border-amber-500/30">
-                    <td class="p-3 text-xs md:text-sm text-amber-400 text-left font-bold font-sans">4. ฐานกำลัง</td>
+                    <td class="p-4 text-xs md:text-sm text-amber-400 text-left font-bold font-sans w-28 border-r border-purple-500/10">4. ฐานกำลัง</td>
                     ${currentDataRow4.map((n, i) => `
-                        <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, 0, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-3 transition-all duration-200 cursor-pointer">
-                            <div class="base-label text-[10px] md:text-xs text-amber-500/60 font-sans">กำลัง</div>
-                            <div class="base-num text-lg md:text-2xl font-black text-amber-300">${n}</div>
+                        <td onclick="selectCell('base', 'ฐานกำลัง', ${n}, 0, ${i})" data-col="${i}" class="fortune-cell base-cell cell-btn p-5 md:p-6 transition-all duration-200 cursor-pointer">
+                            <div class="base-label text-[11px] md:text-xs text-amber-500/60 font-sans mb-1">กำลัง</div>
+                            <div class="base-num text-xl md:text-3xl font-black text-amber-300">${n}</div>
                         </td>
                     `).join('')}
                 </tr>
@@ -308,7 +312,7 @@ function checkPackageAccessUI() {
 
 function switchPredictionTab(tabName) {
     if (tabName === 'transit' && userSubscriptionRole === 'Free') {
-        alert(`🌟 ปลดล็อกดวงจรรายวันไอพยากรณ์! 🌟\n\nฟีเจอร์คำทำนายดวงจรย้ายภพสงวนไว้สำหรับระดับ Gold และ Diamond เท่านั้นคับ\n\nสมัครสมาชิกเพียง 99 บาท/เดือน พลิกชะตารู้ทันวันดีร้ายได้ทันที! 🚀`);
+        alert(`🌟 ปลดล็อกดวงจรรายวันไอพยากรณ์! 🌟\n\nฟีเจอร์คำทำนายดวงจรย้ายภพสงวนไว้สำหรับระดับ Gold และ Diamond เท่านั้นครับ\n\nสมัครสมาชิกเพียง 99 บาท/เดือน พลิกชะตารู้ทันวันดีร้ายได้ทันที! 🚀`);
         return;
     }
 
@@ -351,7 +355,7 @@ function handleHighlight(type, number, colIndex) {
             if (baseCell) {
                 baseCell.classList.add('bg-white/20', 'border-white/50');
                 baseCell.querySelector('.base-label').classList.add('text-white/80');
-                baseCell.querySelector('.base-num').className = "base-num text-lg md:text-2xl font-black text-white";
+                baseCell.querySelector('.base-num').className = "base-num text-xl md:text-3xl font-black text-white";
             }
         }
     } else {
@@ -359,7 +363,7 @@ function handleHighlight(type, number, colIndex) {
         if (baseCell) {
             baseCell.classList.add('bg-white/20', 'border-white/50');
             baseCell.querySelector('.base-label').classList.add('text-white/80');
-            baseCell.querySelector('.base-num').className = "base-num text-lg md:text-2xl font-black text-white";
+            baseCell.querySelector('.base-num').className = "base-num text-xl md:text-3xl font-black text-white";
         }
         document.querySelectorAll(`.star-cell[data-col="${colIndex}"]`).forEach(el => { el.classList.add('bg-white/10', 'border-white/40', 'ring-1', 'ring-white/20'); });
     }
@@ -464,7 +468,6 @@ async function loadPrediction(type, name, number, colIndex) {
     } catch (err) { console.error(err); }
 }
 
-// ฟังก์ชันจัดฟอร์แมตขีดสแลช (/) อัตโนมัติขณะพิมพ์
 function handleDateInput(e) {
     let value = e.target.value.replace(/\D/g, ''); 
     let formatted = '';
@@ -492,7 +495,6 @@ function handleTimeInput(e) {
     e.target.value = formatted;
 }
 
-// ผูกตัวดักจับเหตุการณ์ทันทีเมื่อโหลดสคริปต์
 function initTransitEngine() {
     const solarDateInput = document.getElementById('solarDate');
     const birthTimeInput = document.getElementById('birthTime');
@@ -502,9 +504,7 @@ function initTransitEngine() {
     if (solarDateInput) solarDateInput.addEventListener('input', handleDateInput);
     if (birthTimeInput) birthTimeInput.addEventListener('input', handleTimeInput);
     if (transitDateInput) {
-        // ดักสแลชให้กับกล่องวันจรด้วย เผื่อยูสเซอร์จะลบพิมพ์เอง
         transitDateInput.addEventListener('input', handleDateInput);
-        // ตั้งค่าวันปัจจุบันให้เห็นทันทีเมื่อเปิดเว็บบอร์ดขึ้นมา
         transitDateInput.value = getThaiTodayString();
     }
 
